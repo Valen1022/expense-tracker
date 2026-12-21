@@ -1,7 +1,8 @@
 # Keep line endings as LF so shell scripts and Dockerfiles also work from a Windows checkout.
 * text=auto eol=lf
-*.cmd text eol=crlf
-*.bat text eol=crlf
+# Windows scripts keep the line endings they were committed with (the Maven wrapper ships mvnw.cmd with CRLF).
+*.cmd -text
+*.bat -text
 *.png binary
 *.jpg binary
 *.ico binary
