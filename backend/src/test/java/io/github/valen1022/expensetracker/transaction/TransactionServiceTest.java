@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -173,5 +174,131 @@ class TransactionServiceTest {
         assertThat(badSize.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(badSize.getFieldErrors().get(0).field()).isEqualTo("size");
         verify(transactions, never()).findByUserId(any(Long.class), any(Pageable.class));
+    }
+
+    // ------------------------------------------------------------------------------ get, update, delete
+
+    private static TransactionRequest request(long categoryId, String amount, String date, String note) {
+        return new TransactionRequest(categoryId, new BigDecimal(amount), LocalDate.parse(date), note);
+    }
+
+    @Test
+    void getReturnsTheCallersTransaction() {
+        Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(transaction(412, food, "45000.00", "2026-12-17")));
+
+        TransactionResponse response = service().get(USER, 412L);
+
+        assertThat(response.id()).isEqualTo(412L);
+        assertThat(response.categoryName()).isEqualTo("Food and drink");
+    }
+
+    @Test
+    void getAnswers404ForATransactionThatIsNotTheCallers() {
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.empty());
+
+        ApiException thrown = error(() -> service().get(USER, 412L));
+
+        assertThat(thrown.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(thrown.getMessage()).isEqualTo(TransactionService.NOT_FOUND);
+    }
+
+    @Test
+    void updateReplacesEveryEditableFieldAndTheTypeFollowsTheNewCategory() {
+        Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
+        Category salary = category(9, "Salary", CategoryType.INCOME, false);
+        Transaction existing = transaction(412, food, "45000.00", "2026-12-17");
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(existing));
+        when(categories.findByIdAndUserId(9L, USER)).thenReturn(Optional.of(salary));
+        when(transactions.saveAndFlush(existing)).thenReturn(existing);
+
+        TransactionResponse response = service().update(USER, 412L, request(9, "250000", "2026-11-15", "Bonus"));
+
+        assertThat(response.id()).isEqualTo(412L);
+        assertThat(response.categoryId()).isEqualTo(9L);
+        assertThat(response.type()).isEqualTo(CategoryType.INCOME);
+        assertThat(response.amount()).isEqualTo(new BigDecimal("250000.00"));
+        assertThat(response.transactionDate()).isEqualTo(LocalDate.parse("2026-11-15"));
+        assertThat(response.note()).isEqualTo("Bonus");
+        assertThat(existing.getUserId()).isEqualTo(USER);
+    }
+
+    @Test
+    void aTransactionMayStayInItsCategoryAfterThatCategoryIsArchived() {
+        Category old = category(3, "Old hobby", CategoryType.EXPENSE, true);
+        Transaction existing = transaction(412, old, "45000.00", "2026-12-17");
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(existing));
+        when(categories.findByIdAndUserId(3L, USER)).thenReturn(Optional.of(old));
+        when(transactions.saveAndFlush(existing)).thenReturn(existing);
+
+        TransactionResponse response = service().update(USER, 412L, request(3, "50000", "2026-12-17", "Fixed typo"));
+
+        assertThat(response.categoryId()).isEqualTo(3L);
+        assertThat(response.amount()).isEqualTo(new BigDecimal("50000.00"));
+    }
+
+    @Test
+    void aTransactionCannotMoveIntoAnArchivedCategoryAndStaysAsItWas() {
+        Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
+        Category old = category(4, "Old hobby", CategoryType.EXPENSE, true);
+        Transaction existing = transaction(412, food, "45000.00", "2026-12-17");
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(existing));
+        when(categories.findByIdAndUserId(4L, USER)).thenReturn(Optional.of(old));
+
+        ApiException thrown = error(() -> service().update(USER, 412L, request(4, "1", "2026-01-01", "Moved")));
+
+        assertThat(thrown.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(thrown.getFieldErrors().get(0).field()).isEqualTo("categoryId");
+        assertThat(existing.getCategory()).isSameAs(food);
+        assertThat(existing.getAmount()).isEqualTo(new BigDecimal("45000.00"));
+        verify(transactions, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateAnswers404WithoutLookingAtTheCategoryWhenTheTransactionIsNotTheCallers() {
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.empty());
+
+        ApiException thrown = error(() -> service().update(USER, 412L, request(3, "10", "2026-01-01", null)));
+
+        assertThat(thrown.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(thrown.getMessage()).isEqualTo(TransactionService.NOT_FOUND);
+        verifyNoInteractions(categories);
+        verify(transactions, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateAnswers404ForACategoryThatIsNotTheCallersAndChangesNothing() {
+        Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
+        Transaction existing = transaction(412, food, "45000.00", "2026-12-17");
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(existing));
+        when(categories.findByIdAndUserId(77L, USER)).thenReturn(Optional.empty());
+
+        ApiException thrown = error(() -> service().update(USER, 412L, request(77, "1", "2026-01-01", null)));
+
+        assertThat(thrown.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(thrown.getMessage()).isEqualTo(TransactionService.CATEGORY_NOT_FOUND);
+        assertThat(existing.getAmount()).isEqualTo(new BigDecimal("45000.00"));
+        verify(transactions, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void deleteRemovesTheCallersTransaction() {
+        Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
+        Transaction existing = transaction(412, food, "45000.00", "2026-12-17");
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.of(existing));
+
+        service().delete(USER, 412L);
+
+        verify(transactions).delete(existing);
+    }
+
+    @Test
+    void deleteAnswers404ForATransactionThatIsNotTheCallersAndDeletesNothing() {
+        when(transactions.findByIdAndUserId(412L, USER)).thenReturn(Optional.empty());
+
+        ApiException thrown = error(() -> service().delete(USER, 412L));
+
+        assertThat(thrown.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(transactions, never()).delete(any(Transaction.class));
     }
 }

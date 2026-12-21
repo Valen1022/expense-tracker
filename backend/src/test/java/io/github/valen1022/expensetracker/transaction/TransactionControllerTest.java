@@ -7,8 +7,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -255,5 +258,103 @@ class TransactionControllerTest {
         mvc.perform(get("/api/v1/transactions?page=two").header("Authorization", bearer()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("page"));
+    }
+
+    // ------------------------------------------------------------------------------ get, put, delete
+
+    private ResultActions putTransaction(String id, String json) throws Exception {
+        return mvc.perform(put("/api/v1/transactions/" + id)
+                .header("Authorization", bearer())
+                .contentType(APPLICATION_JSON)
+                .content(json));
+    }
+
+    @Test
+    void theEndpointsForOneTransactionNeedATokenToo() throws Exception {
+        mvc.perform(get("/api/v1/transactions/412")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/transactions/412").contentType(APPLICATION_JSON).content(body("10")))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/transactions/412")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/transactions/412").header("Authorization", TestTokens.expired(jwtEncoder, USER)))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void getReadsOneTransactionOfTheCaller() throws Exception {
+        when(transactionService.get(USER, 412L)).thenReturn(sample());
+
+        mvc.perform(get("/api/v1/transactions/412").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(412))
+                .andExpect(jsonPath("$.categoryName").value("Food and drink"))
+                .andExpect(jsonPath("$.type").value("EXPENSE"));
+    }
+
+    @Test
+    void aMissingTransactionKeepsItsStatusAndTheErrorShape() throws Exception {
+        when(transactionService.get(USER, 9L)).thenThrow(ApiException.notFound("Transaction not found"));
+
+        mvc.perform(get("/api/v1/transactions/9").header("Authorization", bearer()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Transaction not found"))
+                .andExpect(jsonPath("$.path").value("/api/v1/transactions/9"));
+    }
+
+    @Test
+    void anIdThatIsNotANumberIsABadRequestOnTheIdField() throws Exception {
+        for (String id : new String[] {"abc", "1.5", "99999999999999999999"}) {
+            mvc.perform(get("/api/v1/transactions/" + id).header("Authorization", bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value("id"));
+        }
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void putUsesTheUserFromTheTokenTheIdFromThePathAndTheBody() throws Exception {
+        when(transactionService.update(eq(USER), eq(412L), any(TransactionRequest.class))).thenReturn(sample());
+
+        putTransaction("412", body("45000.00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(412));
+
+        ArgumentCaptor<TransactionRequest> sent = ArgumentCaptor.forClass(TransactionRequest.class);
+        verify(transactionService).update(eq(USER), eq(412L), sent.capture());
+        assertThat(sent.getValue().categoryId()).isEqualTo(3L);
+        assertThat(sent.getValue().amount()).isEqualByComparingTo("45000");
+        assertThat(sent.getValue().note()).isEqualTo("Lunch");
+    }
+
+    @Test
+    void putChecksTheBodyLikePostDoesAndNeverReachesTheService() throws Exception {
+        putTransaction("412", body("0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("amount"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("must be greater than 0"));
+        putTransaction("412", "{\"categoryId\":3,\"amount\":10,\"transactionDate\":\"2100-01-01\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("transactionDate"));
+        putTransaction("412", "{}").andExpect(status().isBadRequest());
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void deleteAnswers204WithNoBody() throws Exception {
+        mvc.perform(delete("/api/v1/transactions/412").header("Authorization", bearer()))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(transactionService).delete(USER, 412L);
+    }
+
+    @Test
+    void deleteOfAMissingTransactionIs404() throws Exception {
+        org.mockito.Mockito.doThrow(ApiException.notFound("Transaction not found")).when(transactionService).delete(USER, 9L);
+
+        mvc.perform(delete("/api/v1/transactions/9").header("Authorization", bearer()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Transaction not found"));
     }
 }

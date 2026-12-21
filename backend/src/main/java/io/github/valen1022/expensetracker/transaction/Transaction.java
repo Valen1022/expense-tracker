@@ -53,6 +53,14 @@ public class Transaction extends AuditedEntity {
         this.note = note;
     }
 
+    /** A replacement of everything the caller can edit. The owner and the creation time never change. */
+    public void change(Category category, BigDecimal amount, LocalDate transactionDate, String note) {
+        this.category = category;
+        this.amount = amount;
+        this.transactionDate = transactionDate;
+        this.note = note;
+    }
+
     public Long getId() {
         return id;
     }
