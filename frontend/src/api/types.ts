@@ -85,6 +85,29 @@ export interface TransactionPage {
   size: number
   totalElements: number
   totalPages: number
-  /** The plain sum of the rows in the result, income and expense alike. Not shown until US-05 can filter by type. */
+  /** The plain sum of the rows in the result, income and expense alike. The page shows it only when a type or category is chosen. */
   totalAmount: number
+}
+
+export interface CategoryShare {
+  categoryId: number
+  name: string
+  amount: number
+  /** Two decimals; the shares of one month add up to exactly 100. */
+  percent: number
+}
+
+export interface DayExpense {
+  /** A calendar day as YYYY-MM-DD. */
+  date: string
+  expense: number
+}
+
+/** One month of money. The expenses are shared out by category, largest first, and every day of the month is listed. */
+export interface MonthlySummary {
+  totalIncome: number
+  totalExpense: number
+  balance: number
+  byCategory: CategoryShare[]
+  daily: DayExpense[]
 }
