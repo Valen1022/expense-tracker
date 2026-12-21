@@ -1,9 +1,13 @@
 package io.github.valen1022.expensetracker.transaction;
 
 import io.github.valen1022.expensetracker.auth.CurrentUser;
+import io.github.valen1022.expensetracker.category.CategoryType;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -30,12 +34,23 @@ public class TransactionController {
     }
 
     @GetMapping
-    @Operation(summary = "List the signed-in user's transactions, newest first (page starts at 1, size at most 100)")
+    @Operation(summary = "List the signed-in user's transactions, filtered, newest first by default "
+            + "(page starts at 1, size at most 100, totalAmount is the plain sum of every matching row)")
     public TransactionPage list(
             @AuthenticationPrincipal Jwt jwt,
+            @Parameter(description = "First date to include, yyyy-MM-dd")
+                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last date to include, yyyy-MM-dd")
+                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "Only this category") @RequestParam(required = false) Long categoryId,
+            @Parameter(description = "INCOME or EXPENSE") @RequestParam(required = false) CategoryType type,
+            @Parameter(description = "Words to find in the note, ignoring case") @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return transactionService.list(CurrentUser.id(jwt), page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "transactionDate, amount or createdAt, then ,asc or ,desc. Default transactionDate,desc")
+                    @RequestParam(required = false) String sort) {
+        TransactionFilter filter = new TransactionFilter(from, to, categoryId, type, q);
+        return transactionService.list(CurrentUser.id(jwt), filter, page, size, sort);
     }
 
     @PostMapping
