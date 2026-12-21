@@ -6,5 +6,6 @@ export interface NavItem {
 /** The top bar on wide screens and the bottom tab bar on narrow ones. Each story adds its own entry. */
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard' },
+  { to: '/transactions', label: 'Transactions' },
   { to: '/categories', label: 'Categories' },
 ]
