@@ -26,6 +26,21 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      # The wrapper downloads Maven itself. Maven Central sometimes answers 429 (too many requests)
+      # to shared runners, so keep that download between runs and retry it before the build starts.
+      - name: Cache the Maven wrapper download
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Fetch Maven (retries on a rate limit)
+        run: |
+          for attempt in 1 2 3 4; do
+            ./mvnw -B --version && exit 0
+            echo "Attempt $attempt failed; waiting before the next one"
+            sleep $((attempt * 15))
+          done
+          exit 1
       # Integration tests start MySQL through Testcontainers; the runner already has Docker.
       - name: Verify
         run: ./mvnw -B verify

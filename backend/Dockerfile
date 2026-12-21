@@ -3,7 +3,15 @@ FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+# The first call downloads Maven and the dependencies. Maven Central sometimes answers 429 (too many
+# requests), so try again a few times, waiting longer each time.
+RUN chmod +x mvnw && \
+    for attempt in 1 2 3 4; do \
+      ./mvnw -B -q dependency:go-offline && exit 0; \
+      echo "Maven download failed (attempt $attempt), waiting"; \
+      sleep $((attempt * 15)); \
+    done; \
+    exit 1
 COPY src src
 RUN ./mvnw -B -q -DskipTests package
 
