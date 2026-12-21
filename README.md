@@ -39,6 +39,8 @@ Then open:
 - API docs (Swagger UI): http://localhost:8080/swagger-ui.html
 - Health check: http://localhost:8080/actuator/health
 
+Open the app at `localhost`, not `127.0.0.1`. The API only accepts the browser origins listed in `CORS_ALLOWED_ORIGINS`, and a browser sends the address you typed as its origin.
+
 Stop with `Ctrl+C`. Add `-v` to `docker compose down` to also delete the database volume.
 
 ## Develop
@@ -94,7 +96,8 @@ docs/       As-built notes
 | Story | State |
 |-------|-------|
 | TS-01 Project skeleton | Done |
-| US-01 Register | In review |
+| US-01 Register | Done |
+| US-02 Log in and out | In review |
 | Everything else | Planned |
 
 ## License
