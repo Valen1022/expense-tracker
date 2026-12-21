@@ -2,6 +2,7 @@ package io.github.valen1022.expensetracker.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import io.github.valen1022.expensetracker.common.ApiException;
 import io.github.valen1022.expensetracker.user.User;
 import io.github.valen1022.expensetracker.user.UserRepository;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,13 +37,16 @@ class AuthServiceTest {
     @Mock
     CategoryRepository categories;
 
+    @Mock
+    TokenService tokens;
+
     final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     AuthService service;
 
     @BeforeEach
     void setUp() {
-        service = new AuthService(users, categories, encoder);
+        service = new AuthService(users, categories, encoder, tokens);
     }
 
     private static User persisted(User user, long id) {
@@ -104,5 +109,65 @@ class AuthServiceTest {
                     assertThat(e.getFieldErrors()).extracting("field").containsExactly("password");
                 });
         verify(users, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void loginWithCorrectCredentialsReturnsABearerTokenAndTheUser() {
+        User rani = persisted(new User("rani@example.com", encoder.encode("12345678"), "Rani"), 7L);
+        when(users.findByEmail("rani@example.com")).thenReturn(Optional.of(rani));
+        when(tokens.issue(rani)).thenReturn(new TokenService.IssuedToken("signed.jwt.value", 28800));
+
+        LoginResponse response = service.login(new LoginRequest(" Rani@Example.com ", "12345678"));
+
+        assertThat(response.accessToken()).isEqualTo("signed.jwt.value");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresInSeconds()).isEqualTo(28800);
+        assertThat(response.user()).isEqualTo(new UserResponse(7L, "rani@example.com", "Rani"));
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGiveTheSameAnswerAndNoToken() {
+        User rani = persisted(new User("rani@example.com", encoder.encode("12345678"), "Rani"), 7L);
+        when(users.findByEmail("rani@example.com")).thenReturn(Optional.of(rani));
+        when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        ApiException wrongPassword = catchApiException(() -> service.login(new LoginRequest("rani@example.com", "87654321")));
+        ApiException unknownEmail = catchApiException(() -> service.login(new LoginRequest("nobody@example.com", "12345678")));
+
+        assertThat(wrongPassword.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(wrongPassword.getMessage()).isEqualTo("Email or password is wrong");
+        assertThat(unknownEmail.getStatus()).isEqualTo(wrongPassword.getStatus());
+        assertThat(unknownEmail.getMessage()).isEqualTo(wrongPassword.getMessage());
+        verify(tokens, never()).issue(any());
+    }
+
+    @Test
+    void aPasswordLongerThan72BytesIsRejectedAsWrongCredentials() {
+        User rani = persisted(new User("rani@example.com", encoder.encode("12345678"), "Rani"), 7L);
+        when(users.findByEmail("rani@example.com")).thenReturn(Optional.of(rani));
+
+        ApiException error = catchApiException(() -> service.login(new LoginRequest("rani@example.com", "x".repeat(73))));
+
+        assertThat(error.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        verify(tokens, never()).issue(any());
+    }
+
+    @Test
+    void meReturnsTheUserForAKnownId() {
+        User rani = persisted(new User("rani@example.com", "hash", "Rani"), 7L);
+        when(users.findById(7L)).thenReturn(Optional.of(rani));
+
+        assertThat(service.me(7L)).isEqualTo(new UserResponse(7L, "rani@example.com", "Rani"));
+    }
+
+    @Test
+    void meAnswers401WhenTheAccountNoLongerExists() {
+        when(users.findById(99L)).thenReturn(Optional.empty());
+
+        assertThat(catchApiException(() -> service.me(99L)).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    private static ApiException catchApiException(Runnable call) {
+        return (ApiException) catchThrowable(call::run);
     }
 }
