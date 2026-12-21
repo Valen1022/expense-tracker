@@ -1,4 +1,4 @@
-/** Shapes of the REST API (see the dossier). Money fields arrive as JSON numbers. */
+/** Shapes of the REST API (see docs/api in the dossier). Money fields arrive as JSON numbers. */
 
 export interface FieldError {
   field: string
@@ -12,4 +12,16 @@ export interface ApiErrorBody {
   message: string
   path: string
   fieldErrors: FieldError[]
+}
+
+export interface User {
+  id: number
+  email: string
+  displayName: string
+}
+
+export interface RegisterRequest {
+  email: string
+  displayName: string
+  password: string
 }

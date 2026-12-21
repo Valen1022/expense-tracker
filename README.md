@@ -93,7 +93,8 @@ docs/       As-built notes
 
 | Story | State |
 |-------|-------|
-| TS-01 Project skeleton | In review |
+| TS-01 Project skeleton | Done |
+| US-01 Register | In review |
 | Everything else | Planned |
 
 ## License
