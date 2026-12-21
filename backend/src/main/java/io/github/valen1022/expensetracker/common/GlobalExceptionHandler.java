@@ -1,5 +1,6 @@
 package io.github.valen1022.expensetracker.common;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Comparator;
@@ -54,6 +55,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        // A value of the wrong type or an unknown enum name ("type": "SAVINGS") points at one field.
+        if (ex.getCause() instanceof JsonMappingException mapping && !mapping.getPath().isEmpty()) {
+            String field = mapping.getPath().get(mapping.getPath().size() - 1).getFieldName();
+            if (field != null) {
+                return respond(
+                        HttpStatus.BAD_REQUEST,
+                        "Validation failed",
+                        request,
+                        List.of(new ApiError.FieldError(field, "has an invalid value")));
+            }
+        }
         return respond(HttpStatus.BAD_REQUEST, "Request body is missing or malformed", request, List.of());
     }
 

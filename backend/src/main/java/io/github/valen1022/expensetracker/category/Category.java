@@ -59,4 +59,12 @@ public class Category extends AuditedEntity {
     public boolean isArchived() {
         return archived;
     }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
 }

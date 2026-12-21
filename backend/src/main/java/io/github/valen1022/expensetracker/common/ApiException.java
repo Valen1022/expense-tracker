@@ -27,6 +27,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.UNAUTHORIZED, message, List.of());
     }
 
+    public static ApiException badRequest(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, message, List.of());
+    }
+
     public static ApiException invalidField(String field, String message) {
         return new ApiException(
                 HttpStatus.BAD_REQUEST, "Validation failed", List.of(new ApiError.FieldError(field, message)));
