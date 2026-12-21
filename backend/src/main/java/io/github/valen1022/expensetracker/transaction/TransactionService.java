@@ -66,6 +66,37 @@ public class TransactionService {
         return TransactionResponse.from(transactions.saveAndFlush(transaction));
     }
 
+    @Transactional(readOnly = true)
+    public TransactionResponse get(long userId, long id) {
+        return TransactionResponse.from(find(userId, id));
+    }
+
+    /**
+     * Replaces the transaction. The same rules as a new one, with one exception: a transaction may stay in
+     * its category after that category is archived, so that fixing a typo in an old note is not blocked.
+     */
+    @Transactional
+    public TransactionResponse update(long userId, long id, TransactionRequest request) {
+        Transaction transaction = find(userId, id);
+        Category category = findCategory(userId, request.categoryId());
+        boolean staysInItsCategory = category.getId().equals(transaction.getCategory().getId());
+        if (category.isArchived() && !staysInItsCategory) {
+            throw ApiException.invalidField("categoryId", CATEGORY_ARCHIVED);
+        }
+        transaction.change(category, request.amount().setScale(2), request.transactionDate(), request.note());
+        return TransactionResponse.from(transactions.saveAndFlush(transaction));
+    }
+
+    @Transactional
+    public void delete(long userId, long id) {
+        transactions.delete(find(userId, id));
+    }
+
+    /** Someone else's transaction looks exactly like one that does not exist. */
+    private Transaction find(long userId, long id) {
+        return transactions.findByIdAndUserId(id, userId).orElseThrow(() -> ApiException.notFound(NOT_FOUND));
+    }
+
     /** Someone else's category looks exactly like a category that does not exist. */
     private Category findCategory(long userId, long categoryId) {
         return categories.findByIdAndUserId(categoryId, userId)

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { errorBody, jsonResponse, stubApi } from '../test/helpers'
-import { fakeLedger, makeTransaction, sentBodies } from '../test/fakeLedger'
+import { CATEGORIES, fakeLedger, makeTransaction, sentBodies } from '../test/fakeLedger'
 import TransactionsPage from './TransactionsPage'
 
 function Where() {
@@ -44,7 +44,12 @@ describe('TransactionsPage', () => {
 
     const table = await screen.findByRole('table', { name: 'Your transactions, newest first' })
     const rows = within(table).getAllByRole('row').slice(1)
-    const text = rows.map((row) => within(row).getAllByRole('cell').map((c) => c.textContent?.replace(/\u00a0/g, ' ')))
+    const text = rows.map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .slice(0, 4)
+        .map((c) => c.textContent?.replace(/\u00a0/g, ' ')),
+    )
 
     expect(text).toEqual([
       ['21 Dec 2026', 'Salary', 'December pay', '+Rp 5.000.000'],
@@ -183,5 +188,186 @@ describe('TransactionsPage', () => {
 
     const listCalls = api.mock.calls.filter(([url]) => String(url).includes('/transactions?page='))
     expect(listCalls).toHaveLength(1)
+  })
+
+  // ------------------------------------------------------------------------------ edit and delete
+
+  const LUNCH = () => makeTransaction(1, { transactionDate: '2026-12-20', note: 'Lunch', amount: 15000 })
+  const SALARY = () => makeTransaction(2, { transactionDate: '2026-12-21', categoryId: 4, amount: 5000000, note: 'December pay' })
+
+  it('edits a transaction: the form opens with its values, a save replaces it, and the list shows the change', async () => {
+    const { api } = fakeLedger([LUNCH(), SALARY()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Edit Food and drink, 20 Dec 2026/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit transaction' })
+    await within(dialog).findByRole('option', { name: 'Transport' })
+    expect(within(dialog).getByLabelText('Amount (IDR)')).toHaveValue('15000')
+    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-12-20')
+    expect(within(dialog).getByLabelText('Category')).toHaveValue('1')
+    expect(within(dialog).getByLabelText('Note (optional)')).toHaveValue('Lunch')
+
+    await user.clear(within(dialog).getByLabelText('Amount (IDR)'))
+    await user.type(within(dialog).getByLabelText('Amount (IDR)'), '17500')
+    fireEvent.change(within(dialog).getByLabelText('Date'), { target: { value: '2026-11-30' } })
+    await user.selectOptions(within(dialog).getByLabelText('Category'), 'Transport')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Transaction updated.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sentBodies(api, 'PUT', '/transactions/1')).toEqual([
+      { categoryId: 2, amount: 17500, transactionDate: '2026-11-30', note: 'Lunch' },
+    ])
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('21 Dec 2026')
+    expect(rows[1]).toHaveTextContent(/30 Nov 2026\s*Transport\s*Lunch\s*-Rp\s17\.500/)
+  })
+
+  it('leaves the transaction alone when the edit is cancelled', async () => {
+    const { api } = fakeLedger([LUNCH()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Edit Food and drink/ }))
+    await screen.findByRole('dialog', { name: 'Edit transaction' })
+    await user.clear(screen.getByLabelText('Amount (IDR)'))
+    await user.type(screen.getByLabelText('Amount (IDR)'), '999')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sentBodies(api, 'PUT', '/transactions/1')).toEqual([])
+    expect(screen.getByText(/-Rp\s15\.000/)).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('asks before deleting and deletes nothing when the user cancels (TC-12, cancel)', async () => {
+    const { api } = fakeLedger([LUNCH(), SALARY()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' })
+    expect(dialog).toHaveTextContent(/-Rp\s15\.000/)
+    expect(dialog).toHaveTextContent('Food and drink')
+    expect(dialog).toHaveTextContent('20 Dec 2026')
+    expect(dialog).toHaveTextContent('Lunch')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(api.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(0)
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: /^Delete Food and drink/ })).toHaveFocus()
+  })
+
+  it('does not delete when Enter or Escape is pressed on the confirmation', async () => {
+    const { api } = fakeLedger([LUNCH()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(api.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(0)
+    expect(screen.getByText('Lunch')).toBeInTheDocument()
+  })
+
+  it('deletes after confirmation, drops the row, says so, and puts the focus on the heading (TC-12, confirm)', async () => {
+    const { api } = fakeLedger([LUNCH(), SALARY()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('Transaction deleted.')).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.queryByText('Lunch')).not.toBeInTheDocument())
+    expect(screen.getByText('December pay')).toBeInTheDocument()
+    expect(screen.getByText('1 transaction')).toBeInTheDocument()
+    expect(api.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: 'Transactions' })).toHaveFocus()
+  })
+
+  it('goes back to the empty state after the last transaction is deleted', async () => {
+    fakeLedger([LUNCH()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
+  })
+
+  it('steps back a page when the only row on the last page is deleted', async () => {
+    fakeLedger(many(41))
+    renderPage('/transactions?page=3')
+    const user = userEvent.setup()
+    expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+
+    await user.click(screen.getByRole('button', { name: /^Delete / }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent('/transactions?page=2')
+    expect(screen.getByText('40 transactions')).toBeInTheDocument()
+  })
+
+  it('keeps the dialog and the row when the server fails, and says why', async () => {
+    fakeLedger([LUNCH()], CATEGORIES, { 'DELETE /transactions/1': () => jsonResponse(500, errorBody(500, 'Unexpected error')) })
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Unexpected error')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })).toBeEnabled()
+    expect(within(screen.getByRole('table')).getByText('Lunch')).toBeInTheDocument()
+  })
+
+  it('treats a transaction that is already gone as deleted and refreshes the list', async () => {
+    const { rows } = fakeLedger([LUNCH(), SALARY()])
+    renderPage()
+    const user = userEvent.setup()
+    await screen.findByText('Lunch')
+    rows.splice(0, 1) // deleted from another tab in the meantime
+
+    await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('That transaction was already deleted.')).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.queryByText('Lunch')).not.toBeInTheDocument())
+  })
+
+  it('gives every Edit and Delete button the name of its own row', async () => {
+    fakeLedger([LUNCH(), SALARY()])
+    renderPage()
+    await screen.findByText('Lunch')
+
+    const names = screen.getAllByRole('button', { name: /^(Edit|Delete) / }).map((b) => b.getAttribute('aria-label')?.replace(/\u00a0/g, ' '))
+
+    expect(names).toEqual([
+      'Edit Salary, 21 Dec 2026, +Rp 5.000.000',
+      'Delete Salary, 21 Dec 2026, +Rp 5.000.000',
+      'Edit Food and drink, 20 Dec 2026, -Rp 15.000',
+      'Delete Food and drink, 20 Dec 2026, -Rp 15.000',
+    ])
   })
 })

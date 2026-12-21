@@ -633,3 +633,49 @@ body.modal-open {
     padding-top: 1rem;
   }
 }
+
+/* Row actions, the delete dialog and the danger button */
+.tx-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.tx-actions button + button {
+  margin-left: 0.4rem;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.delete-summary {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.delete-note {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 599px) {
+  .tx-actions {
+    grid-column: 1 / span 2;
+    grid-row: 4;
+    margin-top: 0.4rem;
+  }
+
+  .tx-actions button {
+    flex: 1;
+  }
+
+  .tx-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .tx-actions button + button {
+    margin-left: 0;
+  }
+}

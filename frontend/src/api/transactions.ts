@@ -18,3 +18,12 @@ export function listTransactions(query: TransactionQuery = {}): Promise<Transact
 export function createTransaction(request: TransactionRequest): Promise<Transaction> {
   return apiFetch<Transaction>('/transactions', { method: 'POST', body: JSON.stringify(request) })
 }
+
+/** A PUT replaces the whole transaction, so every field is sent. */
+export function updateTransaction(id: number, request: TransactionRequest): Promise<Transaction> {
+  return apiFetch<Transaction>(`/transactions/${id}`, { method: 'PUT', body: JSON.stringify(request) })
+}
+
+export async function deleteTransaction(id: number): Promise<void> {
+  await apiFetch<void>(`/transactions/${id}`, { method: 'DELETE' })
+}

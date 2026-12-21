@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listCategories } from '../api/categories'
 import { ApiRequestError } from '../api/client'
-import { createTransaction } from '../api/transactions'
+import { createTransaction, updateTransaction } from '../api/transactions'
 import type { Category, CategoryType, Transaction } from '../api/types'
 import { todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
@@ -18,6 +18,8 @@ import {
 import Modal from './Modal'
 
 interface TransactionFormModalProps {
+  /** Left out for a new transaction. Given, the form edits that transaction and saves over it. */
+  transaction?: Transaction
   onClose: () => void
   onSaved: (saved: Transaction) => void
 }
@@ -34,13 +36,13 @@ function readFailure(failure: unknown): { errors: TransactionErrors; message: st
   return Object.keys(errors).length > 0 ? { errors, message: null } : { errors, message: failure.message }
 }
 
-/** The form for a new transaction, in a dialog. The pages that open it decide what happens after a save. */
-export default function TransactionFormModal({ onClose, onSaved }: TransactionFormModalProps) {
-  const [type, setType] = useState<CategoryType>('EXPENSE')
-  const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(todayLocal)
-  const [categoryId, setCategoryId] = useState('')
-  const [note, setNote] = useState('')
+/** The form for a new transaction or for editing one, in a dialog. The pages that open it decide what happens after a save. */
+export default function TransactionFormModal({ transaction, onClose, onSaved }: TransactionFormModalProps) {
+  const [type, setType] = useState<CategoryType>(transaction?.type ?? 'EXPENSE')
+  const [amount, setAmount] = useState(transaction ? String(transaction.amount) : '')
+  const [date, setDate] = useState(() => transaction?.transactionDate ?? todayLocal())
+  const [categoryId, setCategoryId] = useState(transaction ? String(transaction.categoryId) : '')
+  const [note, setNote] = useState(transaction?.note ?? '')
   const [errors, setErrors] = useState<TransactionErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -49,7 +51,7 @@ export default function TransactionFormModal({ onClose, onSaved }: TransactionFo
   const [categoryLoadError, setCategoryLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
-  // Archived categories come too: the edit form of US-04 must be able to keep one.
+  // Archived categories come too: a transaction being edited may keep the one it already has.
   useEffect(() => {
     let cancelled = false
     listCategories({ includeArchived: true })
@@ -77,7 +79,10 @@ export default function TransactionFormModal({ onClose, onSaved }: TransactionFo
     if (chosen && chosen.type !== next) setCategoryId('')
   }
 
-  const options = (categories ?? []).filter((c) => !c.archived && c.type === type)
+  // A new transaction needs an active category. An edited one may also keep its own archived category.
+  const options = (categories ?? []).filter(
+    (c) => c.type === type && (!c.archived || c.id === transaction?.categoryId),
+  )
   const amountCheck = parseAmount(amount)
   const preview = 'value' in amountCheck ? formatMoney(amountCheck.value) : null
 
@@ -90,7 +95,7 @@ export default function TransactionFormModal({ onClose, onSaved }: TransactionFo
 
     setSaving(true)
     try {
-      onSaved(await createTransaction(request))
+      onSaved(transaction ? await updateTransaction(transaction.id, request) : await createTransaction(request))
     } catch (failure) {
       const read = readFailure(failure)
       setErrors(read.errors)
@@ -101,9 +106,10 @@ export default function TransactionFormModal({ onClose, onSaved }: TransactionFo
   }
 
   const categoriesReady = categories !== null
+  const title = transaction ? 'Edit transaction' : 'Add transaction'
   return (
-    <Modal title="Add transaction" onClose={onClose}>
-      <form onSubmit={onSubmit} noValidate aria-label="Add transaction">
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={onSubmit} noValidate aria-label={title}>
         {formError && (
           <p role="alert" className="form-error banner-error">
             {formError}
@@ -178,7 +184,7 @@ export default function TransactionFormModal({ onClose, onSaved }: TransactionFo
             <option value="">{categoriesReady ? 'Choose a category' : 'Loading categories…'}</option>
             {options.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.archived ? `${c.name} (archived)` : c.name}
               </option>
             ))}
           </select>

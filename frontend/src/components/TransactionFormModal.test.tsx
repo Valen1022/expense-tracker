@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { todayLocal } from '../format/date'
 import { errorBody, jsonResponse, stubApi } from '../test/helpers'
-import { CATEGORIES, fakeLedger, sentBodies } from '../test/fakeLedger'
+import { CATEGORIES, fakeLedger, makeTransaction, sentBodies } from '../test/fakeLedger'
 import TransactionFormModal from './TransactionFormModal'
 
 afterEach(() => {
@@ -241,5 +241,71 @@ describe('TransactionFormModal', () => {
     await user.click(screen.getByRole('radio', { name: 'Income' }))
 
     expect(screen.getByText(/no active income categories/i)).toBeInTheDocument()
+  })
+
+  // ------------------------------------------------------------------------------ edit mode
+
+  async function openEditor(transaction = makeTransaction(5, { amount: 1500.5, note: 'Lunch', transactionDate: '2026-12-20' })) {
+    const ledger = fakeLedger([transaction])
+    const onClose = vi.fn()
+    const onSaved = vi.fn()
+    render(<TransactionFormModal transaction={transaction} onClose={onClose} onSaved={onSaved} />)
+    const dialog = screen.getByRole('dialog', { name: 'Edit transaction' })
+    await vi.waitFor(() => expect(within(dialog).getByLabelText('Category')).toBeEnabled())
+    return { ...ledger, onClose, onSaved, dialog, user: userEvent.setup() }
+  }
+
+  it('opens an existing transaction with all its values filled in', async () => {
+    await openEditor()
+
+    expect(screen.getByRole('radio', { name: 'Expense' })).toBeChecked()
+    expect(screen.getByLabelText('Amount (IDR)')).toHaveValue('1500.5')
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-20')
+    expect(screen.getByLabelText('Category')).toHaveValue('1')
+    expect(screen.getByLabelText('Note (optional)')).toHaveValue('Lunch')
+  })
+
+  it('opens an income on Income with its category chosen', async () => {
+    await openEditor(makeTransaction(6, { categoryId: 4, amount: 5000000, note: null }))
+
+    expect(screen.getByRole('radio', { name: 'Income' })).toBeChecked()
+    expect(screen.getByLabelText('Category')).toHaveValue('4')
+    expect(screen.getByLabelText('Note (optional)')).toHaveValue('')
+  })
+
+  it('saves over the same transaction with a PUT carrying every field', async () => {
+    const { api, user, onSaved } = await openEditor()
+
+    await user.clear(screen.getByLabelText('Note (optional)'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(sentBodies(api, 'PUT', '/transactions/5')).toEqual([
+      { categoryId: 1, amount: 1500.5, transactionDate: '2026-12-20', note: null },
+    ])
+    expect(sentBodies(api, 'POST', '/transactions')).toEqual([])
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps an archived category on the transaction that has it, and offers no other archived one', async () => {
+    const { api, user, onSaved } = await openEditor(makeTransaction(7, { categoryId: 3, categoryName: 'Old hobby', note: 'Kit' }))
+
+    expect(optionNames()).toEqual(['Choose a category', 'Food and drink', 'Transport', 'Old hobby (archived)'])
+    expect(screen.getByLabelText('Category')).toHaveValue('3')
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(sentBodies(api, 'PUT', '/transactions/7')).toMatchObject([{ categoryId: 3 }])
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalled())
+  })
+
+  it('shows "Transaction not found" when it was deleted elsewhere in the meantime', async () => {
+    const { user, onSaved } = await openEditor()
+    vi.unstubAllGlobals()
+    stubApi({ 'PUT /transactions/5': () => jsonResponse(404, errorBody(404, 'Transaction not found')) })
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Transaction not found')).toBeInTheDocument()
+    expect(onSaved).not.toHaveBeenCalled()
   })
 })
