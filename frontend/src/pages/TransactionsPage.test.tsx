@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { errorBody, jsonResponse, stubApi } from '../test/helpers'
 import { CATEGORIES, fakeLedger, makeTransaction, sentBodies } from '../test/fakeLedger'
 import TransactionsPage from './TransactionsPage'
@@ -22,14 +22,21 @@ function renderPage(path = '/transactions') {
   )
 }
 
-/** n transactions, one per day from 1 Jan 2026, so the newest are the highest ids. */
+/** n transactions in December 2026, the month the tests run in, so the newest are the highest ids. */
 function many(n: number) {
   return Array.from({ length: n }, (_, i) =>
-    makeTransaction(i + 1, { transactionDate: `2026-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}` }),
+    makeTransaction(i + 1, { transactionDate: `2026-12-${String((i % 28) + 1).padStart(2, '0')}` }),
   )
 }
 
+/** The page opens on the current month, so the tests need to know which month that is. */
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 21, 12, 0, 0))
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -63,7 +70,7 @@ describe('TransactionsPage', () => {
 
   it('shows an empty state with a way to add the first transaction', async () => {
     fakeLedger([])
-    renderPage()
+    renderPage('/transactions?from=&to=')
     const user = userEvent.setup()
 
     expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
@@ -97,12 +104,15 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Previous' }))
     expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument()
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/transactions$/)
-    expect(api.mock.calls.map(([url]) => String(url).replace(/^.*\/api\/v1/, ''))).toEqual([
-      '/transactions?page=1',
-      '/transactions?page=2',
-      '/transactions?page=3',
-      '/transactions?page=2',
-      '/transactions?page=1',
+    const month = 'from=2026-12-01&to=2026-12-31'
+    expect(
+      api.mock.calls.map(([url]) => String(url).replace(/^.*\/api\/v1/, '')).filter((url) => url.startsWith('/transactions?')),
+    ).toEqual([
+      `/transactions?${month}&page=1`,
+      `/transactions?${month}&page=2`,
+      `/transactions?${month}&page=3`,
+      `/transactions?${month}&page=2`,
+      `/transactions?${month}&page=1`,
     ])
   })
 
@@ -160,7 +170,7 @@ describe('TransactionsPage', () => {
     let calls = 0
     const rows = [makeTransaction(1, { note: 'Back again' })]
     stubApi({
-      'GET /transactions?page=1': () => {
+      'GET /transactions?*': () => {
         calls += 1
         return calls === 1
           ? jsonResponse(500, errorBody(500, 'Unexpected error'))
@@ -186,7 +196,7 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add transaction' }))
     await user.keyboard('{Escape}')
 
-    const listCalls = api.mock.calls.filter(([url]) => String(url).includes('/transactions?page='))
+    const listCalls = api.mock.calls.filter(([url]) => String(url).includes('/transactions?'))
     expect(listCalls).toHaveLength(1)
   })
 
@@ -197,7 +207,8 @@ describe('TransactionsPage', () => {
 
   it('edits a transaction: the form opens with its values, a save replaces it, and the list shows the change', async () => {
     const { api } = fakeLedger([LUNCH(), SALARY()])
-    renderPage()
+    // All dates, because the edit moves the lunch into November, out of the month the page opens on.
+    renderPage('/transactions?from=&to=')
     const user = userEvent.setup()
     await screen.findByText('Lunch')
 
@@ -310,7 +321,7 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: /^Delete Food and drink/ }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
-    expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No transactions in December 2026 yet.')).toBeInTheDocument()
   })
 
   it('steps back a page when the only row on the last page is deleted', async () => {

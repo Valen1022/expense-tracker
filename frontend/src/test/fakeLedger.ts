@@ -23,31 +23,46 @@ export function makeTransaction(id: number, overrides: Partial<Transaction> = {}
   }
 }
 
-const PAGE_SIZE = 20
-/** Pages the fake answers for. The test stub needs every address spelled out, so a few more than any test uses. */
-const PAGES_SERVED = 12
+const DEFAULT_SIZE = 20
 const IDS_SERVED = 120
 
 type Routes = Parameters<typeof stubApi>[0]
 
 /**
- * An in-memory stand-in for the categories and transactions endpoints, with the same paging
- * and ordering rules as the real server: pages count from 1, newest date first, then newest id.
+ * An in-memory stand-in for the categories and transactions endpoints, with the same rules as the
+ * real server: pages count from 1, newest date first then newest id, the filters from, to (both days
+ * count), categoryId, type and q (a word in the note, ignoring case), and a plain total of the whole result.
  */
 export function fakeLedger(initial: Transaction[] = [], categories: Category[] = CATEGORIES, extra: Routes = {}) {
   const rows = initial.map((t) => ({ ...t }))
   let nextId = Math.max(0, ...rows.map((t) => t.id)) + 1
 
-  const page = (number: number): TransactionPage => {
-    const sorted = [...rows].sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.id - a.id)
-    const start = (number - 1) * PAGE_SIZE
+  /** The list endpoint. The address is read the way the server reads it. */
+  const search = (url: string): TransactionPage => {
+    const params = new URL(url, 'http://localhost').searchParams
+    const from = params.get('from')
+    const to = params.get('to')
+    const categoryId = params.get('categoryId')
+    const type = params.get('type')
+    const word = params.get('q')?.trim().toLowerCase()
+    const number = Number(params.get('page') ?? 1)
+    const size = Number(params.get('size') ?? DEFAULT_SIZE)
+
+    const found = rows
+      .filter((t) => (from ? t.transactionDate >= from : true))
+      .filter((t) => (to ? t.transactionDate <= to : true))
+      .filter((t) => (categoryId ? t.categoryId === Number(categoryId) : true))
+      .filter((t) => (type ? t.type === type : true))
+      .filter((t) => (word ? (t.note ?? '').toLowerCase().includes(word) : true))
+      .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.id - a.id)
+    const start = (number - 1) * size
     return {
-      content: sorted.slice(start, start + PAGE_SIZE),
+      content: found.slice(start, start + size),
       page: number,
-      size: PAGE_SIZE,
-      totalElements: rows.length,
-      totalPages: Math.ceil(rows.length / PAGE_SIZE),
-      totalAmount: rows.reduce((sum, t) => sum + t.amount, 0),
+      size,
+      totalElements: found.length,
+      totalPages: Math.ceil(found.length / size),
+      totalAmount: found.reduce((sum, t) => sum + t.amount, 0),
     }
   }
 
@@ -110,9 +125,7 @@ export function fakeLedger(initial: Transaction[] = [], categories: Category[] =
       return new Response(null, { status: 204 })
     }
   }
-  for (let n = 1; n <= PAGES_SERVED; n++) {
-    routes[`GET /transactions?page=${n}`] = () => jsonResponse(200, page(n))
-  }
+  routes['GET /transactions?*'] = ({ url }) => jsonResponse(200, search(url))
   // Routes a test passes in win over the ones above.
   return { api: stubApi({ ...routes, ...extra }), rows }
 }

@@ -454,6 +454,59 @@ h2 {
   color: var(--danger);
 }
 
+/* The filter bar of the Transactions page: fields wrap into as many columns as fit */
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.filter-bar .field {
+  margin-bottom: 0;
+}
+
+.filter-bar .field-search {
+  grid-column: span 2;
+}
+
+.filter-bar input,
+.filter-bar select {
+  min-width: 0;
+  width: 100%;
+}
+
+.filter-actions {
+  align-self: end;
+}
+
+.filter-actions button {
+  width: auto;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pager-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+@media (max-width: 600px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-bar .field-search {
+    grid-column: 1 / -1;
+  }
+}
+
 .pager {
   display: flex;
   flex-wrap: wrap;

@@ -140,6 +140,34 @@ jobs:
             http://127.0.0.1:8081/api/v1/transactions | grep -q '"note":"Smoke lunch"'
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/api/v1/transactions)
           test "$status" = "401"
+      - name: Filter and search transactions through nginx
+        run: |
+          token=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")
+          api=http://127.0.0.1:8081/api/v1/transactions
+          get() { curl --silent --output /tmp/filter.json --write-out '%{http_code}' -H "Authorization: Bearer $token" "$@"; }
+          # the type and a word of the note, ignoring case: one row, and its total
+          status=$(get "$api?type=EXPENSE&q=SMOKE%20LUNCH")
+          cat /tmp/filter.json; echo
+          test "$status" = "200"
+          grep -q '"totalElements":1' /tmp/filter.json
+          grep -q '"totalAmount":45000.00' /tmp/filter.json
+          # a type with nothing in it: no rows, a total of zero
+          get "$api?type=INCOME" > /dev/null
+          grep -q '"totalElements":0' /tmp/filter.json
+          grep -q '"totalAmount":0.00' /tmp/filter.json
+          # both ends of a date range count
+          get "$api?from=2026-12-17&to=2026-12-17" > /dev/null
+          grep -q '"totalElements":1' /tmp/filter.json
+          get "$api?to=2026-12-16" > /dev/null
+          grep -q '"totalElements":0' /tmp/filter.json
+          # a percent sign in the search is a character, not a wildcard
+          get "$api?q=%25" > /dev/null
+          grep -q '"totalElements":0' /tmp/filter.json
+          # a range the wrong way round is refused with the field named
+          status=$(get "$api?from=2026-12-31&to=2026-12-01")
+          cat /tmp/filter.json; echo
+          test "$status" = "400"
+          grep -q '"field":"from"' /tmp/filter.json
       - name: Edit and delete a transaction through nginx
         run: |
           token=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")

@@ -99,8 +99,9 @@ docs/       As-built notes
 | US-01 Register | Done |
 | US-02 Log in and out | Done |
 | US-06 Manage categories | Done |
-| US-03 Add a transaction | In review |
-| US-04 Edit and delete a transaction | In review |
+| US-03 Add a transaction | Done |
+| US-04 Edit and delete a transaction | Done |
+| US-05 Filter and search transactions | In review |
 | Everything else | Planned |
 
 ## License
