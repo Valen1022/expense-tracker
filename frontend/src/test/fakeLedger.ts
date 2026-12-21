@@ -26,6 +26,7 @@ export function makeTransaction(id: number, overrides: Partial<Transaction> = {}
 const PAGE_SIZE = 20
 /** Pages the fake answers for. The test stub needs every address spelled out, so a few more than any test uses. */
 const PAGES_SERVED = 12
+const IDS_SERVED = 120
 
 type Routes = Parameters<typeof stubApi>[0]
 
@@ -73,12 +74,47 @@ export function fakeLedger(initial: Transaction[] = [], categories: Category[] =
       rows.push(created)
       return jsonResponse(201, created)
     },
-    ...extra,
+  }
+  // PUT and DELETE for every ID a test is likely to use; the stub needs each address spelled out.
+  for (let id = 1; id <= IDS_SERVED; id++) {
+    routes[`PUT /transactions/${id}`] = ({ json }) => {
+      const body = json as TransactionRequest
+      const row = rows.find((t) => t.id === id)
+      if (!row) return jsonResponse(404, errorBody(404, 'Transaction not found'))
+      const category = categories.find((c) => c.id === body.categoryId)
+      if (!category) return jsonResponse(404, errorBody(404, 'Category not found'))
+      if (category.archived && category.id !== row.categoryId) {
+        return jsonResponse(
+          400,
+          errorBody(400, 'Validation failed', `/api/v1/transactions/${id}`, [
+            { field: 'categoryId', message: 'is archived; choose an active category' },
+          ]),
+        )
+      }
+      Object.assign(
+        row,
+        makeTransaction(id, {
+          categoryId: category.id,
+          amount: body.amount,
+          transactionDate: body.transactionDate,
+          note: body.note,
+          createdAt: row.createdAt,
+        }),
+      )
+      return jsonResponse(200, row)
+    }
+    routes[`DELETE /transactions/${id}`] = () => {
+      const at = rows.findIndex((t) => t.id === id)
+      if (at < 0) return jsonResponse(404, errorBody(404, 'Transaction not found'))
+      rows.splice(at, 1)
+      return new Response(null, { status: 204 })
+    }
   }
   for (let n = 1; n <= PAGES_SERVED; n++) {
     routes[`GET /transactions?page=${n}`] = () => jsonResponse(200, page(n))
   }
-  return { api: stubApi(routes), rows }
+  // Routes a test passes in win over the ones above.
+  return { api: stubApi({ ...routes, ...extra }), rows }
 }
 
 /** The bodies of the requests that used a method, in order. */
