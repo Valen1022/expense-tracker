@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import AuthProvider from '../auth/AuthProvider'
 import LoginPage from './LoginPage'
 import RegisterPage from './RegisterPage'
 import { validate } from './registerValidation'
@@ -9,10 +10,12 @@ import { validate } from './registerValidation'
 function renderRegister() {
   return render(
     <MemoryRouter initialEntries={['/register']}>
-      <Routes>
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/login" element={<LoginPage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
