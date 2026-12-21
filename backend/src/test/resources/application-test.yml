@@ -1,0 +1,6 @@
+# Test-only values. Nothing here is a real secret.
+app:
+  jwt:
+    secret: test-only-signing-key-for-automated-tests-0123456789
+  cors:
+    allowed-origins: http://localhost:5173

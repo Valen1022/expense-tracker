@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: expense-tracker
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/expense_tracker}
+    username: ${DB_USER:expense}
+    password: ${DB_PASSWORD:expense}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # The schema changes only through Flyway migrations; Hibernate just checks it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only the health endpoint is exposed.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  jwt:
+    # Required, at least 32 bytes. Set it in the environment, never in a file.
+    secret: ${JWT_SECRET}
+    expiry-hours: 8
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
