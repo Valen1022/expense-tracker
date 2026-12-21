@@ -108,6 +108,23 @@ jobs:
             -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
             -d '{"name":"  pets ","type":"EXPENSE"}' http://127.0.0.1:8081/api/v1/categories)
           test "$status" = "409"
+      - name: Add and list transactions through nginx
+        run: |
+          token=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")
+          curl --fail --silent --show-error -H "Authorization: Bearer $token" \
+            'http://127.0.0.1:8081/api/v1/categories?type=EXPENSE' \
+            | python3 -c "import json,sys; print(next(c['id'] for c in json.load(sys.stdin) if c['name']=='Food and drink'))" \
+            > /tmp/food-category-id
+          status=$(curl --silent --output /tmp/tx.json --write-out '%{http_code}' \
+            -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "{\"categoryId\":$(cat /tmp/food-category-id),\"amount\":45000,\"transactionDate\":\"2026-12-17\",\"note\":\"Smoke lunch\"}" \
+            http://127.0.0.1:8081/api/v1/transactions)
+          cat /tmp/tx.json; echo
+          test "$status" = "201"
+          curl --fail --silent --show-error -H "Authorization: Bearer $token" \
+            http://127.0.0.1:8081/api/v1/transactions | grep -q '"note":"Smoke lunch"'
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/api/v1/transactions)
+          test "$status" = "401"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
