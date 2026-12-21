@@ -28,17 +28,20 @@ export function errorBody(status: number, message: string, path = '/api/v1/x', f
   }
 }
 
-type Route = (request: { url: string; init: RequestInit; headers: Headers; json: unknown }) => Response
+type Route = (request: { url: string; init: RequestInit; headers: Headers; json: unknown }) => Response | Promise<Response>
 
 /**
  * Replaces fetch with a table of routes keyed "METHOD /path" (without /api/v1, with any query string).
- * A request that no route covers fails the test instead of silently returning nothing.
+ * A key that ends in * covers every address that starts with the text before it. An exact key wins over a
+ * starred one. A request that no route covers fails the test instead of silently returning nothing.
  */
 export function stubApi(routes: Record<string, Route>) {
   const fn = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input).replace(/^.*\/api\/v1/, '')
     const key = `${init.method ?? 'GET'} ${url}`
-    const route = routes[key]
+    const route =
+      routes[key] ??
+      Object.entries(routes).find(([pattern]) => pattern.endsWith('*') && key.startsWith(pattern.slice(0, -1)))?.[1]
     if (!route) throw new Error(`Unexpected request: ${key}`)
     const headers = new Headers(init.headers)
     const json: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined

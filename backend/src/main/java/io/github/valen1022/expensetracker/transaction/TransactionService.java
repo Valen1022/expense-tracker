@@ -4,10 +4,12 @@ import io.github.valen1022.expensetracker.category.Category;
 import io.github.valen1022.expensetracker.category.CategoryRepository;
 import io.github.valen1022.expensetracker.common.ApiException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,9 +27,11 @@ public class TransactionService {
 
     static final int DEFAULT_SIZE = 20;
     static final int MAX_SIZE = 100;
+    /** The note column is 255 characters, so a longer search word could never match anything. */
+    static final int MAX_NOTE_LENGTH = 255;
 
-    /** Newest date first; the ID breaks ties so rows added on the same day keep a stable order. */
-    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("transactionDate"), Sort.Order.desc("id"));
+    static final String Q_TOO_LONG = "must be at most 255 characters";
+    static final String FROM_AFTER_TO = "must not be after the to date";
 
     private final TransactionRepository transactions;
     private final CategoryRepository categories;
@@ -37,21 +41,52 @@ public class TransactionService {
         this.categories = categories;
     }
 
-    /** {@code page} starts at 1. A size above {@value #MAX_SIZE} is cut down to it. */
+    /**
+     * One page of the caller's transactions that match the filter. {@code page} starts at 1 and a size above
+     * {@value #MAX_SIZE} is cut down to it. {@code sort} is null for the default, newest date first. The total
+     * covers every matching row, not only this page.
+     */
     @Transactional(readOnly = true)
-    public TransactionPage list(long userId, int page, int size) {
+    public TransactionPage list(long userId, TransactionFilter filter, int page, int size, String sort) {
         if (page < 1) {
             throw ApiException.invalidField("page", "must be at least 1");
         }
         if (size < 1) {
             throw ApiException.invalidField("size", "must be at least 1");
         }
+        TransactionFilter checked = check(filter);
+        Sort order = TransactionSort.parse(sort);
         int pageSize = Math.min(size, MAX_SIZE);
 
-        Page<Transaction> found = transactions.findByUserId(userId, PageRequest.of(page - 1, pageSize, NEWEST_FIRST));
+        Specification<Transaction> matching = TransactionSpecifications.matching(userId, checked);
+        Page<Transaction> found = transactions.findAll(matching, PageRequest.of(page - 1, pageSize, order));
         List<TransactionResponse> content = found.getContent().stream().map(TransactionResponse::from).toList();
-        BigDecimal total = transactions.sumAmountByUserId(userId);
+        BigDecimal total = transactions.sumAmount(matching);
         return new TransactionPage(content, page, pageSize, found.getTotalElements(), found.getTotalPages(), total);
+    }
+
+    /** Rejects what no row could match or the database could not take, and tidies the search word. */
+    private static TransactionFilter check(TransactionFilter filter) {
+        requireSupported("from", filter.from());
+        requireSupported("to", filter.to());
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw ApiException.invalidField("from", FROM_AFTER_TO);
+        }
+        String q = filter.q() == null ? null : filter.q().strip();
+        if (q != null && q.isEmpty()) {
+            q = null;
+        }
+        if (q != null && q.length() > MAX_NOTE_LENGTH) {
+            throw ApiException.invalidField("q", Q_TOO_LONG);
+        }
+        return new TransactionFilter(filter.from(), filter.to(), filter.categoryId(), filter.type(), q);
+    }
+
+    /** The same range a transaction date may have; a year such as 10000 would be a server error in the database. */
+    private static void requireSupported(String field, LocalDate date) {
+        if (date != null && (date.isBefore(SupportedDateValidator.FIRST) || date.isAfter(SupportedDateValidator.LAST))) {
+            throw ApiException.invalidField(field, "must be between 2000-01-01 and 2099-12-31");
+        }
     }
 
     @Transactional

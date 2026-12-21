@@ -1,14 +1,26 @@
 import { apiFetch } from './client'
-import type { Transaction, TransactionPage, TransactionRequest } from './types'
+import type { CategoryType, Transaction, TransactionPage, TransactionRequest } from './types'
 
 export interface TransactionQuery {
+  /** Both ends count. An empty or missing date means no limit on that side. */
+  from?: string
+  to?: string
+  categoryId?: string
+  type?: CategoryType
+  /** Words to find in the note, ignoring case. */
+  q?: string
   page?: number
   size?: number
 }
 
-/** Newest first. The server counts pages from 1 and caps the size at 100. */
+/** Newest first. The server counts pages from 1 and caps the size at 100. Empty filters are not sent. */
 export function listTransactions(query: TransactionQuery = {}): Promise<TransactionPage> {
   const params = new URLSearchParams()
+  if (query.from) params.set('from', query.from)
+  if (query.to) params.set('to', query.to)
+  if (query.categoryId) params.set('categoryId', query.categoryId)
+  if (query.type) params.set('type', query.type)
+  if (query.q) params.set('q', query.q)
   if (query.page !== undefined) params.set('page', String(query.page))
   if (query.size !== undefined) params.set('size', String(query.size))
   const text = params.toString()

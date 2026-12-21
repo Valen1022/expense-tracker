@@ -230,8 +230,8 @@ class TransactionControllerTest {
     }
 
     @Test
-    void listUsesTheUserFromTheTokenAndDefaultsToPageOneOfTwenty() throws Exception {
-        when(transactionService.list(USER, 1, 20))
+    void listUsesTheUserFromTheTokenAndDefaultsToPageOneOfTwentyWithNoFilter() throws Exception {
+        when(transactionService.list(USER, TransactionFilter.none(), 1, 20, null))
                 .thenReturn(new TransactionPage(List.of(sample()), 1, 20, 1, 1, new BigDecimal("45000.00")));
 
         mvc.perform(get("/api/v1/transactions").header("Authorization", bearer()))
@@ -243,21 +243,81 @@ class TransactionControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.totalPages").value(1))
                 .andExpect(jsonPath("$.totalAmount").value(45000.00));
-        verify(transactionService).list(USER, 1, 20);
+        verify(transactionService).list(USER, TransactionFilter.none(), 1, 20, null);
     }
 
     @Test
     void listPassesPageAndSizeAndRejectsNonNumbers() throws Exception {
-        when(transactionService.list(USER, 3, 50))
+        when(transactionService.list(USER, TransactionFilter.none(), 3, 50, null))
                 .thenReturn(new TransactionPage(List.of(), 3, 50, 0, 0, BigDecimal.ZERO));
 
         mvc.perform(get("/api/v1/transactions?page=3&size=50").header("Authorization", bearer()))
                 .andExpect(status().isOk());
-        verify(transactionService).list(USER, 3, 50);
+        verify(transactionService).list(USER, TransactionFilter.none(), 3, 50, null);
 
         mvc.perform(get("/api/v1/transactions?page=two").header("Authorization", bearer()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("page"));
+    }
+
+    @Test
+    void listPassesEveryFilterAndTheSortToTheService() throws Exception {
+        TransactionFilter filter = new TransactionFilter(
+                LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-31"), 3L, CategoryType.EXPENSE, "lunch");
+        when(transactionService.list(USER, filter, 2, 10, "amount,desc"))
+                .thenReturn(new TransactionPage(List.of(), 2, 10, 0, 0, BigDecimal.ZERO));
+
+        mvc.perform(get("/api/v1/transactions")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-12-31")
+                        .param("categoryId", "3")
+                        .param("type", "EXPENSE")
+                        .param("q", "lunch")
+                        .param("page", "2")
+                        .param("size", "10")
+                        .param("sort", "amount,desc")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk());
+
+        verify(transactionService).list(USER, filter, 2, 10, "amount,desc");
+    }
+
+    @Test
+    void emptyFilterValuesFromAnEmptyFormCountAsNoFilter() throws Exception {
+        TransactionFilter none = new TransactionFilter(null, null, null, null, "");
+        when(transactionService.list(USER, none, 1, 20, ""))
+                .thenReturn(new TransactionPage(List.of(), 1, 20, 0, 0, BigDecimal.ZERO));
+
+        mvc.perform(get("/api/v1/transactions?from=&to=&categoryId=&type=&q=&sort=").header("Authorization", bearer()))
+                .andExpect(status().isOk());
+
+        verify(transactionService).list(USER, none, 1, 20, "");
+    }
+
+    @Test
+    void aFilterValueOfTheWrongShapeIsA400OnThatFieldAndTheServiceIsNeverCalled() throws Exception {
+        for (String[] bad : new String[][] {
+            {"from", "17-12-2026"}, {"from", "2026-02-30"}, {"to", "tomorrow"}, {"categoryId", "abc"},
+            {"type", "SAVINGS"}, {"type", "expense"}
+        }) {
+            mvc.perform(get("/api/v1/transactions").param(bad[0], bad[1]).header("Authorization", bearer()))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Validation failed"))
+                    .andExpect(jsonPath("$.fieldErrors[0].field").value(bad[0]));
+        }
+
+        verifyNoInteractions(transactionService);
+    }
+
+    @Test
+    void theServiceRejectionsOfAFilterReachTheCallerAsA400WithTheFieldError() throws Exception {
+        when(transactionService.list(eq(USER), any(TransactionFilter.class), eq(1), eq(20), eq("note")))
+                .thenThrow(ApiException.invalidField("sort", TransactionSort.HELP));
+
+        mvc.perform(get("/api/v1/transactions?sort=note").header("Authorization", bearer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("sort"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value(TransactionSort.HELP));
     }
 
     // ------------------------------------------------------------------------------ get, put, delete

@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -126,19 +127,30 @@ class TransactionServiceTest {
         verify(transactions, never()).saveAndFlush(any());
     }
 
+    @SuppressWarnings("unchecked")
+    private Pageable listedWith(TransactionFilter filter, int page, int size, String sort) {
+        when(transactions.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+        when(transactions.sumAmount(any())).thenReturn(BigDecimal.ZERO);
+        service().list(USER, filter, page, size, sort);
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(transactions).findAll(any(Specification.class), pageable.capture());
+        return pageable.getValue();
+    }
+
     @Test
+    @SuppressWarnings("unchecked")
     void listAsksForNewestFirstWithTheIdAsTieBreakerAndConvertsThePageToZeroBased() {
         Category food = category(3, "Food and drink", CategoryType.EXPENSE, false);
         Page<Transaction> found = new PageImpl<>(
                 List.of(transaction(2, food, "45000.00", "2026-12-17"), transaction(1, food, "10.00", "2026-12-17")),
                 PageRequest.of(1, 2), 5);
-        when(transactions.findByUserId(any(Long.class), any(Pageable.class))).thenReturn(found);
-        when(transactions.sumAmountByUserId(USER)).thenReturn(new BigDecimal("1234.50"));
+        when(transactions.findAll(any(Specification.class), any(Pageable.class))).thenReturn(found);
+        when(transactions.sumAmount(any())).thenReturn(new BigDecimal("1234.50"));
 
-        TransactionPage page = service().list(USER, 2, 2);
+        TransactionPage page = service().list(USER, TransactionFilter.none(), 2, 2, null);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(transactions).findByUserId(any(Long.class), pageable.capture());
+        verify(transactions).findAll(any(Specification.class), pageable.capture());
         assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
         assertThat(pageable.getValue().getPageSize()).isEqualTo(2);
         assertThat(pageable.getValue().getSort())
@@ -153,27 +165,61 @@ class TransactionServiceTest {
 
     @Test
     void aSizeAboveTheCapIsCutToOneHundred() {
-        when(transactions.findByUserId(any(Long.class), any(Pageable.class))).thenReturn(Page.empty());
-        when(transactions.sumAmountByUserId(USER)).thenReturn(BigDecimal.ZERO);
+        Pageable pageable = listedWith(TransactionFilter.none(), 1, 500, null);
 
-        TransactionPage page = service().list(USER, 1, 500);
-
-        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(transactions).findByUserId(any(Long.class), pageable.capture());
-        assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
-        assertThat(page.size()).isEqualTo(100);
+        assertThat(pageable.getPageSize()).isEqualTo(100);
     }
 
     @Test
+    void aSortFromTheListIsUsedWithTheIdBreakingTiesTheSameWay() {
+        Pageable pageable = listedWith(TransactionFilter.none(), 1, 20, "amount,asc");
+
+        assertThat(pageable.getSort()).isEqualTo(Sort.by(Sort.Order.asc("amount"), Sort.Order.asc("id")));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void aPageBelowOneOrASizeBelowOneIsABadRequestOnThatField() {
-        ApiException badPage = error(() -> service().list(USER, 0, 20));
-        ApiException badSize = error(() -> service().list(USER, 1, 0));
+        ApiException badPage = error(() -> service().list(USER, TransactionFilter.none(), 0, 20, null));
+        ApiException badSize = error(() -> service().list(USER, TransactionFilter.none(), 1, 0, null));
 
         assertThat(badPage.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(badPage.getFieldErrors().get(0).field()).isEqualTo("page");
         assertThat(badSize.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(badSize.getFieldErrors().get(0).field()).isEqualTo("size");
-        verify(transactions, never()).findByUserId(any(Long.class), any(Pageable.class));
+        verify(transactions, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFilterThatCanNeverMatchIsABadRequestOnTheFieldAtFaultAndNeverReachesTheDatabase() {
+        LocalDate dec1 = LocalDate.parse("2026-12-01");
+        LocalDate dec31 = LocalDate.parse("2026-12-31");
+        ApiException backwards = error(() -> service().list(
+                USER, new TransactionFilter(dec31, dec1, null, null, null), 1, 20, null));
+        ApiException fromTooEarly = error(() -> service().list(
+                USER, new TransactionFilter(LocalDate.parse("1999-12-31"), null, null, null, null), 1, 20, null));
+        ApiException toTooLate = error(() -> service().list(
+                USER, new TransactionFilter(null, LocalDate.parse("2100-01-01"), null, null, null), 1, 20, null));
+        ApiException longWord = error(() -> service().list(
+                USER, new TransactionFilter(null, null, null, null, "x".repeat(256)), 1, 20, null));
+        ApiException badSort = error(() -> service().list(USER, TransactionFilter.none(), 1, 20, "note,asc"));
+
+        assertThat(backwards.getFieldErrors().get(0).field()).isEqualTo("from");
+        assertThat(fromTooEarly.getFieldErrors().get(0).field()).isEqualTo("from");
+        assertThat(toTooLate.getFieldErrors().get(0).field()).isEqualTo("to");
+        assertThat(longWord.getFieldErrors().get(0).field()).isEqualTo("q");
+        assertThat(badSort.getFieldErrors().get(0).field()).isEqualTo("sort");
+        assertThat(List.of(backwards, fromTooEarly, toTooLate, longWord, badSort))
+                .allSatisfy(e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(transactions, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void aSearchWordOfExactlyTwoHundredFiftyFiveCharactersIsAccepted() {
+        Pageable pageable = listedWith(new TransactionFilter(null, null, null, null, "x".repeat(255)), 1, 20, null);
+
+        assertThat(pageable.getPageSize()).isEqualTo(20);
     }
 
     // ------------------------------------------------------------------------------ get, update, delete
