@@ -102,6 +102,7 @@ docs/       As-built notes
 | US-03 Add a transaction | Done |
 | US-04 Edit and delete a transaction | Done |
 | US-05 Filter and search transactions | In review |
+| US-07 Monthly summary | In review |
 | Everything else | Planned |
 
 ## License
