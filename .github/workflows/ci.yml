@@ -95,6 +95,19 @@ jobs:
             http://127.0.0.1:8081/api/v1/auth/me | grep -q '"email":"smoke@example.com"'
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/api/v1/auth/me)
           test "$status" = "401"
+      - name: List and create categories through nginx
+        run: |
+          token=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")
+          curl --fail --silent --show-error -H "Authorization: Bearer $token" \
+            'http://127.0.0.1:8081/api/v1/categories?type=EXPENSE' | grep -q '"Food and drink"'
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"name":"Pets","type":"EXPENSE"}' http://127.0.0.1:8081/api/v1/categories)
+          test "$status" = "201"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d '{"name":"  pets ","type":"EXPENSE"}' http://127.0.0.1:8081/api/v1/categories)
+          test "$status" = "409"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
