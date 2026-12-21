@@ -98,7 +98,8 @@ docs/       As-built notes
 | TS-01 Project skeleton | Done |
 | US-01 Register | Done |
 | US-02 Log in and out | Done |
-| US-06 Manage categories | In review |
+| US-06 Manage categories | Done |
+| US-03 Add a transaction | In review |
 | Everything else | Planned |
 
 ## License
