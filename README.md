@@ -100,6 +100,7 @@ docs/       As-built notes
 | US-02 Log in and out | Done |
 | US-06 Manage categories | Done |
 | US-03 Add a transaction | In review |
+| US-04 Edit and delete a transaction | In review |
 | Everything else | Planned |
 
 ## License
