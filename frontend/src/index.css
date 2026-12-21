@@ -52,7 +52,8 @@ label {
   font-size: 0.9rem;
 }
 
-input {
+input,
+select {
   font: inherit;
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--border);
@@ -236,5 +237,138 @@ a {
 
   .page {
     padding-bottom: 5rem;
+  }
+}
+
+/* Categories */
+input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  accent-color: var(--primary);
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-header h1 {
+  margin-bottom: 0.5rem;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem auto;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.inline-form .field {
+  margin-bottom: 0;
+}
+
+.label-spacer {
+  font-size: 0.9rem;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.category-grid .card {
+  margin-bottom: 0;
+}
+
+.category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.category-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.category-row:first-child {
+  border-top: 0;
+}
+
+.category-name {
+  flex: 1 1 8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.is-archived .category-name {
+  color: var(--muted);
+}
+
+.tag {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--muted);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.row-edit {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 0.5rem;
+}
+
+.row-edit input {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-error {
+  flex: 1 1 100%;
+}
+
+@media (max-width: 599px) {
+  .inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .label-spacer {
+    display: none;
   }
 }

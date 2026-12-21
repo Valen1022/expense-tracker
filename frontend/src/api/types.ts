@@ -37,3 +37,23 @@ export interface LoginResponse {
   expiresInSeconds: number
   user: User
 }
+
+export type CategoryType = 'EXPENSE' | 'INCOME'
+
+export interface Category {
+  id: number
+  name: string
+  type: CategoryType
+  archived: boolean
+}
+
+export interface CreateCategoryRequest {
+  name: string
+  type: CategoryType
+}
+
+/** Rename, archive, or both. A field that is left out stays as it is. */
+export interface UpdateCategoryRequest {
+  name?: string
+  archived?: boolean
+}
