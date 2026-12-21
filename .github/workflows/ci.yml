@@ -125,6 +125,24 @@ jobs:
             http://127.0.0.1:8081/api/v1/transactions | grep -q '"note":"Smoke lunch"'
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/api/v1/transactions)
           test "$status" = "401"
+      - name: Edit and delete a transaction through nginx
+        run: |
+          token=$(python3 -c "import json; print(json.load(open('/tmp/login.json'))['accessToken'])")
+          id=$(python3 -c "import json; print(json.load(open('/tmp/tx.json'))['id'])")
+          status=$(curl --silent --output /tmp/tx-edited.json --write-out '%{http_code}' \
+            -X PUT -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "{\"categoryId\":$(cat /tmp/food-category-id),\"amount\":50000.50,\"transactionDate\":\"2026-11-15\",\"note\":\"Smoke lunch, corrected\"}" \
+            "http://127.0.0.1:8081/api/v1/transactions/$id")
+          cat /tmp/tx-edited.json; echo
+          test "$status" = "200"
+          grep -q '"amount":50000.50' /tmp/tx-edited.json
+          grep -q '"transactionDate":"2026-11-15"' /tmp/tx-edited.json
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -X DELETE -H "Authorization: Bearer $token" "http://127.0.0.1:8081/api/v1/transactions/$id")
+          test "$status" = "204"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -H "Authorization: Bearer $token" "http://127.0.0.1:8081/api/v1/transactions/$id")
+          test "$status" = "404"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
