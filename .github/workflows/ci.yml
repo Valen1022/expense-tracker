@@ -76,6 +76,14 @@ jobs:
         run: curl --fail --silent --show-error http://127.0.0.1:8080/actuator/health
       - name: Home page is served
         run: curl --fail --silent --show-error http://127.0.0.1:8081/ | grep -qi "<div id=\"root\">"
+      - name: Register through nginx
+        run: |
+          status=$(curl --silent --output /tmp/register.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@example.com","displayName":"Smoke","password":"12345678"}' \
+            http://127.0.0.1:8081/api/v1/auth/register)
+          cat /tmp/register.json; echo
+          test "$status" = "201"
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
