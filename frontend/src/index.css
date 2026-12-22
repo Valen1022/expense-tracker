@@ -551,7 +551,7 @@ h2 {
   }
 }
 
-/* Charts on the dashboard. Slices and swatches take their colours from the classes below. */
+/* Charts on the dashboard. Slices, swatches and bars take their colours from the classes below. */
 .chart-color-0 { --chart-color: #2563eb; }
 .chart-color-1 { --chart-color: #ea580c; }
 .chart-color-2 { --chart-color: #16a34a; }
@@ -598,6 +598,10 @@ h2 {
   height: 14rem;
 }
 
+.bars-box {
+  height: 15rem;
+}
+
 .chart-slice {
   fill: var(--chart-color);
   stroke: var(--surface);
@@ -609,6 +613,23 @@ h2 {
   stroke: none;
 }
 
+.chart-bar .recharts-rectangle {
+  fill: var(--danger);
+}
+
+.chart-grid-lines line {
+  stroke: var(--border);
+}
+
+.chart-card .recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chart-cursor {
+  fill: rgba(28, 36, 48, 0.06);
+}
+
 .chart-tip {
   display: flex;
   flex-direction: column;
@@ -618,6 +639,12 @@ h2 {
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(28, 36, 48, 0.12);
+  font-size: 0.85rem;
+}
+
+.chart-caption {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 

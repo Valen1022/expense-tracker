@@ -356,24 +356,27 @@ describe('DashboardPage', () => {
   describe('charts', () => {
     const legend = () => screen.getByRole('list', { name: 'Share of each category' })
 
-    it('draws where the expense went, below the cards', async () => {
+    it('draws where the expense went and on which days, below the cards', async () => {
       fakeLedger([], undefined, months({ '2026-12': DECEMBER }))
       renderPage()
 
       expect(await screen.findByRole('heading', { name: 'Expense by category' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Spending per day' })).toBeInTheDocument()
       const rows = within(legend()).getAllByRole('listitem')
       expect(rows).toHaveLength(3)
       expect(rows[0]).toHaveTextContent('Food and drink')
       expect(rows[0]).toHaveTextContent('40%')
+      expect(screen.getByText(/Highest day: 3 Dec 2026/)).toBeInTheDocument()
     })
 
-    it('says there is no expense for a month with income only, and keeps the cards', async () => {
+    it('says there is no expense in both charts for a month with income only, and keeps the cards', async () => {
       fakeLedger([], undefined, months({ '2026-12': summary({ totalIncome: 5000000, balance: 5000000 }) }))
       renderPage()
 
       await waitFor(() => expect(card('Income')).toHaveTextContent('Rp 5.000.000'))
-      expect(screen.getByText('No expense in December 2026.')).toBeInTheDocument()
+      expect(screen.getAllByText('No expense in December 2026.')).toHaveLength(2)
       expect(screen.getByRole('heading', { name: 'Expense by category' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Spending per day' })).toBeInTheDocument()
       expect(screen.queryByText('No transactions in December 2026 yet.')).not.toBeInTheDocument()
     })
 
@@ -383,9 +386,10 @@ describe('DashboardPage', () => {
 
       expect(await screen.findByText('No transactions in December 2026 yet.')).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Expense by category' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Spending per day' })).not.toBeInTheDocument()
     })
 
-    it('shows the chart of the month on screen and never that of the month before', async () => {
+    it('shows the charts of the month on screen and never those of the month before', async () => {
       fakeLedger([], undefined, months({ '2026-12': DECEMBER, '2026-11': NOVEMBER }))
       renderPage()
       const user = userEvent.setup()
@@ -396,6 +400,7 @@ describe('DashboardPage', () => {
 
       await waitFor(() => expect(legend()).toHaveTextContent('Gadgets'))
       expect(legend()).not.toHaveTextContent('Transport')
+      expect(screen.getByText(/Highest day: 15 Nov 2026/)).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Next month' }))
       await waitFor(() => expect(legend()).toHaveTextContent('Transport'))

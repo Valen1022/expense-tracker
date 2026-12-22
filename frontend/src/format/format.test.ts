@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatDate, todayLocal } from './date'
-import { formatMoney, formatSigned } from './money'
+import { formatAxisMoney, formatMoney, formatSigned } from './money'
 import { formatPercent } from './percent'
 
 /** Intl puts a no-break space after "Rp"; the tests compare with an ordinary one. */
@@ -57,5 +57,14 @@ describe('formatPercent', () => {
     expect(formatPercent(37.5)).toBe('37,5%')
     expect(formatPercent(28.57)).toBe('28,57%')
     expect(formatPercent(0.01)).toBe('0,01%')
+  })
+})
+
+describe('formatAxisMoney', () => {
+  it('shortens thousands and millions the Indonesian way', () => {
+    expect(plain(formatAxisMoney(0))).toBe('0')
+    expect(plain(formatAxisMoney(500000))).toBe('500 rb')
+    expect(plain(formatAxisMoney(1500000))).toBe('1,5 jt')
+    expect(plain(formatAxisMoney(4000000))).toBe('4 jt')
   })
 })
