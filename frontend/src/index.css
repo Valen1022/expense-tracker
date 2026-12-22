@@ -1,11 +1,12 @@
 :root {
-  --bg: #f6f7f9;
+  --bg: #f2f6f3;
   --surface: #ffffff;
-  --text: #1c2430;
-  --muted: #5b6676;
-  --border: #d5dae1;
-  --primary: #1860d0;
+  --text: #0a1f18;
+  --muted: #51605a;
+  --border: #d9e4dd;
+  --primary: #106a35;
   --primary-text: #ffffff;
+  --secondary: #0a1f18;
   --danger: #b42318;
   --ok-bg: #e7f6ec;
   --ok-text: #14532d;
@@ -555,9 +556,9 @@ h2 {
 }
 
 /* Charts on the dashboard. Slices, swatches and bars take their colours from the classes below. */
-.chart-color-0 { --chart-color: #2563eb; }
+.chart-color-0 { --chart-color: #15803d; }
 .chart-color-1 { --chart-color: #ea580c; }
-.chart-color-2 { --chart-color: #16a34a; }
+.chart-color-2 { --chart-color: #2563eb; }
 .chart-color-3 { --chart-color: #9333ea; }
 .chart-color-4 { --chart-color: #dc2626; }
 .chart-color-5 { --chart-color: #0891b2; }
@@ -630,7 +631,7 @@ h2 {
 }
 
 .chart-cursor {
-  fill: rgba(28, 36, 48, 0.06);
+  fill: rgba(10, 31, 24, 0.06);
 }
 
 .chart-tip {
@@ -641,7 +642,7 @@ h2 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(28, 36, 48, 0.12);
+  box-shadow: 0 2px 8px rgba(10, 31, 24, 0.12);
   font-size: 0.85rem;
 }
 
@@ -717,7 +718,7 @@ body.modal-open {
   place-items: start center;
   overflow-y: auto;
   padding: clamp(1rem, 8vh, 4rem) 1rem 1rem;
-  background: rgb(28 36 48 / 55%);
+  background: rgb(10 31 24 / 55%);
 }
 
 .modal {
@@ -992,4 +993,289 @@ body.modal-open {
 
 .export {
   margin: 0 0 0.75rem;
+}
+
+/* Green theme: soft white cards, a dark balance card, icons */
+.card,
+.auth-card {
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(10, 31, 24, 0.06);
+}
+
+.icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mainnav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.auth-logo {
+  display: block;
+  margin: 0 auto 0.75rem;
+}
+
+.auth-card h1 {
+  text-align: center;
+}
+
+.summary-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.summary-card dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.balance-card {
+  grid-column: 1 / -1;
+  background: var(--secondary);
+  border-color: var(--secondary);
+  text-align: center;
+  padding-block: 1.5rem;
+}
+
+.balance-card dt {
+  justify-content: center;
+  color: #bbf7d0;
+  background: var(--secondary);
+}
+
+.balance-card dd {
+  color: #ffffff;
+  background: var(--secondary);
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+}
+
+.balance-card dd.is-expense {
+  color: #ffb4ab;
+  background: var(--secondary);
+}
+
+.income-card {
+  background: var(--ok-bg);
+  border-color: var(--ok-bg);
+}
+
+.income-card dt,
+.income-card dd {
+  color: var(--ok-text);
+  background: var(--ok-bg);
+}
+
+.expense-card {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+}
+
+.expense-card dt,
+.expense-card dd,
+.expense-card .change.is-expense {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.expense-card .change.is-income {
+  color: var(--ok-text);
+  background: var(--danger-bg);
+}
+
+@media (max-width: 420px) {
+  .summary-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cash-flow h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.flow-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.flow-track,
+.legend-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.flow-track {
+  flex: 1 0 100%;
+}
+
+.flow-fill,
+.legend-fill {
+  display: block;
+  height: 100%;
+}
+
+.flow-in {
+  background: #15803d;
+}
+
+.flow-out {
+  background: var(--danger);
+}
+
+.donut-box {
+  position: relative;
+}
+
+.donut-total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 0.85rem;
+}
+
+.donut-total span {
+  color: var(--muted);
+}
+
+.donut-box .recharts-responsive-container {
+  position: relative;
+  z-index: 1;
+}
+
+.legend-track {
+  grid-column: 2 / -1;
+}
+
+.legend-fill {
+  background: var(--chart-color);
+}
+
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.6rem;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+
+.badge-income {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.badge-expense {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.tx-table td {
+  vertical-align: middle;
+}
+
+/* Rows of the same day read as one group: the date is written once, and a stronger line starts each day. */
+.tx-table tbody tr:not(.day-start) .tx-date time {
+  visibility: hidden;
+}
+
+@media (max-width: 599px) {
+  .table-card {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .tx-table,
+  .tx-table tbody {
+    display: block;
+  }
+
+  .tx-table tbody tr,
+  .tx-table tbody tr:first-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .tx-date {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+
+  .tx-table tbody tr.day-start {
+    margin-top: 2.1rem;
+    position: relative;
+  }
+
+  .tx-table tbody tr.day-start .tx-date {
+    position: absolute;
+    top: -1.6rem;
+    left: 0.25rem;
+  }
+
+  .tx-table tbody tr:not(.day-start) .tx-date {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tx-table tbody tr .tx-category {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tx-table tbody tr .tx-amount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tx-table tbody tr .tx-note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .tx-table tbody tr .tx-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .mainnav a {
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.75rem;
+  }
 }

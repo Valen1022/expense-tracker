@@ -61,6 +61,7 @@ export default function LoginPage() {
 
   return (
     <main className="auth-card">
+      <img className="auth-logo" src="/favicon.svg" alt="" width="56" height="56" />
       <h1>Log in</h1>
       {state?.registered === true && (
         <p role="status" className="notice">

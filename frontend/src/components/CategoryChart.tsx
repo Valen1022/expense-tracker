@@ -61,6 +61,10 @@ export default function CategoryChart({ shares, monthLabel }: { shares: Category
                 <Tooltip content={(props) => <CategoryTip active={props.active} payload={props.payload} />} />
               </PieChart>
             </ResponsiveContainer>
+            <div className="donut-total">
+              <span>Total</span>
+              <strong>{formatMoney(shares.reduce((sum, share) => sum + share.amount, 0))}</strong>
+            </div>
           </div>
           <ul className="chart-legend" aria-label="Share of each category">
             {shares.map((share, index) => (
@@ -69,6 +73,9 @@ export default function CategoryChart({ shares, monthLabel }: { shares: Category
                 <span className="legend-name">{share.name}</span>
                 <span className="legend-amount">{formatMoney(share.amount)}</span>
                 <span className="legend-percent">{formatPercent(share.percent)}</span>
+                <span className="legend-track" aria-hidden="true">
+                  <span className={`legend-fill ${colorClass(index)}`} style={{ width: `${share.percent}%` }} />
+                </span>
               </li>
             ))}
           </ul>

@@ -52,6 +52,7 @@ export default function RegisterPage() {
 
   return (
     <main className="auth-card">
+      <img className="auth-logo" src="/favicon.svg" alt="" width="56" height="56" />
       <h1>Create your account</h1>
       <form onSubmit={onSubmit} noValidate>
         <Row label="Email" id="email" error={errors.email}>
