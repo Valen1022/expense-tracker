@@ -75,7 +75,7 @@ public class SummaryService {
         return current.subtract(previous).multiply(BigDecimal.valueOf(100)).divide(previous, 2, RoundingMode.HALF_UP);
     }
 
-    static YearMonth parse(String text) {
+    public static YearMonth parse(String text) {
         if (text == null || !SHAPE.matcher(text).matches()) {
             throw ApiException.invalidField("month", "must be written yyyy-MM, for example 2026-12");
         }

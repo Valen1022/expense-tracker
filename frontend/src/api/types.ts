@@ -115,3 +115,17 @@ export interface MonthlySummary {
   byCategory: CategoryShare[]
   daily: DayExpense[]
 }
+
+export type BudgetStatus = 'OK' | 'WARNING' | 'OVER'
+
+/** One category's limit for one month. remaining is negative once the budget is exceeded. */
+export interface Budget {
+  categoryId: number
+  categoryName: string
+  month: string
+  amount: number
+  spent: number
+  remaining: number
+  percentUsed: number
+  status: BudgetStatus
+}

@@ -8,4 +8,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/categories', label: 'Categories' },
+  { to: '/budgets', label: 'Budgets' },
 ]

@@ -4,8 +4,10 @@ import { getMonthlySummary } from '../api/summary'
 import type { MonthlySummary } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import CategoryChart from '../components/CategoryChart'
+import BudgetPanel from '../components/BudgetPanel'
 import DailyChart from '../components/DailyChart'
 import ExpenseChange from '../components/ExpenseChange'
+import MonthNav from '../components/MonthNav'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
@@ -61,14 +63,12 @@ export default function DashboardPage() {
   const data = forThisMonth ? outcome.data : undefined
   const loadError = forThisMonth && !loading ? outcome.error : undefined
 
-  function goTo(next: string | null) {
-    if (next === null) return
+  function goTo(next: string) {
     setNotice(null)
     setParams(next === currentMonth ? {} : { month: next })
   }
 
   const previous = shiftMonth(month, -1)
-  const next = shiftMonth(month, 1)
   const label = formatMonthYear(month)
   const range = daysOf(month)
   const query = writeFilters({ ...NO_FILTERS, from: range.from, to: range.to }, 1, today).toString()
@@ -85,34 +85,7 @@ export default function DashboardPage() {
       </div>
       <p className="hint">Welcome, {user?.displayName}.</p>
 
-      <nav className="month-nav" aria-label="Month">
-        <button
-          type="button"
-          className="btn-small btn-secondary"
-          aria-label="Previous month"
-          disabled={previous === null}
-          onClick={() => goTo(previous)}
-        >
-          &lsaquo;
-        </button>
-        <h2 className="month-label" aria-live="polite">
-          {label}
-        </h2>
-        <button
-          type="button"
-          className="btn-small btn-secondary"
-          aria-label="Next month"
-          disabled={next === null}
-          onClick={() => goTo(next)}
-        >
-          &rsaquo;
-        </button>
-        {month !== currentMonth && (
-          <button type="button" className="btn-small btn-secondary" onClick={() => goTo(currentMonth)}>
-            This month
-          </button>
-        )}
-      </nav>
+      <MonthNav month={month} currentMonth={currentMonth} onChange={goTo} />
 
       {notice && (
         <p role="status" className="notice">
@@ -176,6 +149,8 @@ export default function DashboardPage() {
               </p>
             </>
           )}
+
+          <BudgetPanel month={month} reloads={reloads} />
         </section>
       )}
 
