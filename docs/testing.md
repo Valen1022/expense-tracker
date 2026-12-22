@@ -120,4 +120,4 @@ Run it once on the stack from `docker compose up -d --build`, at http://localhos
 
 | Date | Tester | Build (commit) | Steps 1 to 3 | Result | Notes |
 |------|--------|----------------|--------------|--------|-------|
-| not run yet | | | | | |
+| 2026-12-22 | Valen (project owner) | `9ce0a86` | 70 s (target under 60 s: missed) | All steps work; only the time target of steps 1 to 3 was missed | The 70 s is register, login, the zero check and four transactions, entered by hand; no waiting on the app was noticed. The time to the first transaction alone was not measured |
