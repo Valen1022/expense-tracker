@@ -5,6 +5,7 @@ import type { MonthlySummary } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import CategoryChart from '../components/CategoryChart'
 import DailyChart from '../components/DailyChart'
+import ExpenseChange from '../components/ExpenseChange'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
@@ -146,6 +147,10 @@ export default function DashboardPage() {
             <div className="card summary-card">
               <dt>Expense</dt>
               <dd className="is-expense">{formatMoney(data.totalExpense)}</dd>
+              <ExpenseChange
+                percent={data.expenseChangePercent}
+                previousLabel={previous === null ? undefined : formatMonthYear(previous)}
+              />
             </div>
             <div className="card summary-card">
               <dt>Balance</dt>

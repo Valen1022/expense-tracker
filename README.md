@@ -105,9 +105,10 @@ docs/       As-built notes and the test guide
 | US-04 Edit and delete a transaction | Done |
 | US-05 Filter and search transactions | Done |
 | US-07 Monthly summary | Done |
-| US-08 Expense by category chart | In review |
-| US-09 Daily spending chart | In review |
-| TS-02 Test hardening and UAT | In review |
+| US-08 Expense by category chart | Done |
+| US-09 Daily spending chart | Done |
+| TS-02 Test hardening and UAT | Done |
+| US-10 Compare with the previous month | In review |
 | Everything else | Planned |
 
 ## License

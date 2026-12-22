@@ -3,6 +3,7 @@ package io.github.valen1022.expensetracker.summary;
 import io.github.valen1022.expensetracker.category.CategoryType;
 import io.github.valen1022.expensetracker.common.ApiException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -59,7 +60,19 @@ public class SummaryService {
             daily.add(new MonthlySummary.DayExpense(day, perDay.getOrDefault(day, ZERO)));
         }
 
-        return new MonthlySummary(income, expense, income.subtract(expense), byCategory, daily);
+        BigDecimal previous = sum(
+                summaries.totalsByCategory(userId, month.minusMonths(1).atDay(1), from), CategoryType.EXPENSE);
+
+        return new MonthlySummary(
+                income, expense, income.subtract(expense), previous, change(previous, expense), byCategory, daily);
+    }
+
+    /** The change from {@code previous} to {@code current} in percent, two decimals; null when there is no base. */
+    static BigDecimal change(BigDecimal previous, BigDecimal current) {
+        if (previous.signum() == 0) {
+            return null;
+        }
+        return current.subtract(previous).multiply(BigDecimal.valueOf(100)).divide(previous, 2, RoundingMode.HALF_UP);
     }
 
     static YearMonth parse(String text) {

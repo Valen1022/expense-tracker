@@ -108,6 +108,10 @@ export interface MonthlySummary {
   totalIncome: number
   totalExpense: number
   balance: number
+  /** Total expense of the month before; 0 when there was none. */
+  previousMonthExpense: number
+  /** Negative when less was spent; null when the month before had no expense. */
+  expenseChangePercent: number | null
   byCategory: CategoryShare[]
   daily: DayExpense[]
 }

@@ -24,7 +24,7 @@ public class SummaryController {
 
     @GetMapping("/monthly")
     @Operation(summary = "Income, expense and balance of one month, the expenses per category with their percentage, "
-            + "and the expense of every day of the month")
+            + "the expense of every day of the month and the change against the month before")
     public MonthlySummary monthly(
             @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "The month, yyyy-MM, from 2000-01 to 2099-12", example = "2026-12")
