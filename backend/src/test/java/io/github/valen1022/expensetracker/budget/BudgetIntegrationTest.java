@@ -144,4 +144,38 @@ class BudgetIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/v1/budgets/2026-12/1")).andExpect(status().isUnauthorized());
     }
+
+    // ------------------------------------------------------------------------------------ US-12, TC-27
+
+    private ResultActions add(String auth, long category, String amount) throws Exception {
+        return mvc.perform(post("/api/v1/transactions")
+                .header("Authorization", auth)
+                .contentType(APPLICATION_JSON)
+                .content("{\"categoryId\":%d,\"amount\":%s,\"transactionDate\":\"2026-12-10\"}".formatted(category, amount)));
+    }
+
+    @Test
+    void theNoticeAppearsOnTheSaveThatReachesEightyPercentAndTurnsOverAtOneHundred() throws Exception {
+        String auth = signUp("notice@example.com");
+        long food = categoryId("notice@example.com", "Food and drink");
+        save(auth, "2026-12", food, "1000000").andExpect(status().isOk());
+
+        add(auth, food, "799999").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.budgetNotice").doesNotExist());
+        add(auth, food, "1").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.budgetNotice.categoryName").value("Food and drink"))
+                .andExpect(jsonPath("$.budgetNotice.percentUsed").value(80.0))
+                .andExpect(jsonPath("$.budgetNotice.status").value("WARNING"));
+        add(auth, food, "200000").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.budgetNotice.status").value("OVER"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM transactions", Long.class)).isEqualTo(3);
+    }
+
+    @Test
+    void thereIsNoNoticeWithoutABudget() throws Exception {
+        String auth = signUp("free@example.com");
+        add(auth, categoryId("free@example.com", "Food and drink"), "999999999")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.budgetNotice").doesNotExist());
+    }
 }

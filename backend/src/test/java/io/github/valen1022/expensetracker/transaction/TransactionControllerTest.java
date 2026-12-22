@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.valen1022.expensetracker.budget.BudgetService;
 import io.github.valen1022.expensetracker.category.CategoryType;
 import io.github.valen1022.expensetracker.common.ApiException;
 import io.github.valen1022.expensetracker.config.SecurityConfig;
@@ -50,6 +51,9 @@ class TransactionControllerTest {
 
     @MockitoBean
     TransactionService transactionService;
+
+    @MockitoBean
+    BudgetService budgetService;
 
     private String bearer() {
         return TestTokens.bearer(jwtEncoder, USER);

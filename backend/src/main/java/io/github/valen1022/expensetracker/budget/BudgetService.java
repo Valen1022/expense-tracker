@@ -90,6 +90,25 @@ public class BudgetService {
         budgets.delete(budget);
     }
 
+    /** The warning for a category in the month of {@code date}, or null when it has no budget or is under 80%. */
+    @Transactional(readOnly = true)
+    public BudgetNotice noticeFor(long userId, long categoryId, LocalDate date) {
+        YearMonth month = YearMonth.from(date);
+        Budget budget = budgets.findByUserIdAndCategoryIdAndPeriod(userId, categoryId, month.atDay(1)).orElse(null);
+        if (budget == null) {
+            return null;
+        }
+        String name = categories.findByIdAndUserId(categoryId, userId)
+                .orElseThrow(() -> ApiException.notFound(CATEGORY_NOT_FOUND))
+                .getName();
+        BigDecimal spent = spentPerCategory(userId, month).getOrDefault(categoryId, BigDecimal.ZERO);
+        BudgetResponse usage = BudgetResponse.of(categoryId, name, month.toString(), budget.getAmount(), spent);
+        if (usage.status() == BudgetStatus.OK) {
+            return null;
+        }
+        return new BudgetNotice(categoryId, name, month.toString(), usage.percentUsed(), usage.status());
+    }
+
     private Map<Long, BigDecimal> spentPerCategory(long userId, YearMonth month) {
         return summaries.totalsByCategory(userId, month.atDay(1), month.plusMonths(1).atDay(1)).stream()
                 .collect(Collectors.toMap(

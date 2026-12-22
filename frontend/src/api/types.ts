@@ -69,6 +69,16 @@ export interface Transaction {
   transactionDate: string
   note: string | null
   createdAt: string
+  /** Only on the answer to a save that brings a budget to 80% or more. */
+  budgetNotice?: BudgetNotice
+}
+
+export interface BudgetNotice {
+  categoryId: number
+  categoryName: string
+  month: string
+  percentUsed: number
+  status: 'WARNING' | 'OVER'
 }
 
 export interface TransactionRequest {

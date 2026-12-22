@@ -9,6 +9,7 @@ import DailyChart from '../components/DailyChart'
 import ExpenseChange from '../components/ExpenseChange'
 import MonthNav from '../components/MonthNav'
 import TransactionFormModal from '../components/TransactionFormModal'
+import { budgetNoticeText } from '../format/budgetNotice'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
 import { daysOf, monthOf, readMonth, shiftMonth } from './dashboardMonth'
@@ -157,9 +158,10 @@ export default function DashboardPage() {
       {adding && (
         <TransactionFormModal
           onClose={() => setAdding(false)}
-          onSaved={() => {
+          onSaved={(saved) => {
             setAdding(false)
-            setNotice('Transaction saved.')
+            const warning = saved.budgetNotice ? ` ${budgetNoticeText(saved.budgetNotice)}` : ''
+            setNotice(`Transaction saved.${warning}`)
             setReloads((n) => n + 1)
           }}
         />

@@ -6,6 +6,7 @@ import type { Category, Transaction, TransactionPage } from '../api/types'
 import DeleteTransactionDialog from '../components/DeleteTransactionDialog'
 import TransactionFilterBar from '../components/TransactionFilterBar'
 import TransactionFormModal from '../components/TransactionFormModal'
+import { budgetNoticeText } from '../format/budgetNotice'
 import { formatDate, formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney, formatSigned } from '../format/money'
 import {
@@ -137,15 +138,19 @@ export default function TransactionsPage() {
     setNotice((current) => ({ text, n: (current?.n ?? 0) + 1 }))
   }
 
-  function saved() {
+  function withBudget(text: string, result: Transaction) {
+    return result.budgetNotice ? `${text} ${budgetNoticeText(result.budgetNotice)}` : text
+  }
+
+  function saved(result: Transaction) {
     setAdding(false)
-    announce('Transaction saved.')
+    announce(withBudget('Transaction saved.', result))
     setReloads((n) => n + 1)
   }
 
-  function edited() {
+  function edited(result: Transaction) {
     setEditing(null)
-    announce('Transaction updated.')
+    announce(withBudget('Transaction updated.', result))
     setReloads((n) => n + 1)
   }
 
