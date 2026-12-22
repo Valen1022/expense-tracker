@@ -9,7 +9,7 @@ import DailyChart from '../components/DailyChart'
 import ExpenseChange from '../components/ExpenseChange'
 import MonthNav from '../components/MonthNav'
 import TransactionFormModal from '../components/TransactionFormModal'
-import { budgetNoticeText } from '../format/budgetNotice'
+import { budgetNoticeText, noticeClass } from '../format/budgetNotice'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
 import { daysOf, monthOf, readMonth, shiftMonth } from './dashboardMonth'
@@ -89,7 +89,7 @@ export default function DashboardPage() {
       <MonthNav month={month} currentMonth={currentMonth} onChange={goTo} />
 
       {notice && (
-        <p role="status" className="notice">
+        <p role="status" className={noticeClass(notice)}>
           {notice}
         </p>
       )}

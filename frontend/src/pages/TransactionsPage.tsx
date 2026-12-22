@@ -7,7 +7,7 @@ import DeleteTransactionDialog from '../components/DeleteTransactionDialog'
 import ExportButton from '../components/ExportButton'
 import TransactionFilterBar from '../components/TransactionFilterBar'
 import TransactionFormModal from '../components/TransactionFormModal'
-import { budgetNoticeText } from '../format/budgetNotice'
+import { budgetNoticeText, noticeClass } from '../format/budgetNotice'
 import { formatDate, formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney, formatSigned } from '../format/money'
 import {
@@ -196,7 +196,7 @@ export default function TransactionsPage() {
       <ExportButton month={(filters.from || today).slice(0, 7)} />
 
       {notice && (
-        <p role="status" className="notice">
+        <p role="status" className={noticeClass(notice.text)}>
           {notice.text}
         </p>
       )}
