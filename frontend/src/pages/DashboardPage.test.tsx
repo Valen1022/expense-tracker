@@ -38,13 +38,33 @@ function summary(overrides: Partial<MonthlySummary> = {}): MonthlySummary {
   return { totalIncome: 0, totalExpense: 0, balance: 0, byCategory: [], daily: [], ...overrides }
 }
 
+/** Every day of a month with 0 where nothing is given: the shape the server sends. */
+function daily(year: number, month: number, spending: Record<number, number> = {}) {
+  const length = new Date(year, month, 0).getDate()
+  return Array.from({ length }, (_, index) => ({
+    date: `${year}-${String(month).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`,
+    expense: spending[index + 1] ?? 0,
+  }))
+}
+
 const DECEMBER = summary({
   totalIncome: 8500000,
   totalExpense: 3120000,
   balance: 5380000,
-  byCategory: [{ categoryId: 1, name: 'Food and drink', amount: 3120000, percent: 100 }],
+  byCategory: [
+    { categoryId: 1, name: 'Food and drink', amount: 1248000, percent: 40 },
+    { categoryId: 2, name: 'Shopping', amount: 1185600, percent: 38 },
+    { categoryId: 3, name: 'Transport', amount: 686400, percent: 22 },
+  ],
+  daily: daily(2026, 12, { 3: 2000000, 5: 1120000 }),
 })
-const NOVEMBER = summary({ totalIncome: 1000000, totalExpense: 250000.5, balance: 749999.5 })
+const NOVEMBER = summary({
+  totalIncome: 1000000,
+  totalExpense: 250000.5,
+  balance: 749999.5,
+  byCategory: [{ categoryId: 4, name: 'Gadgets', amount: 250000.5, percent: 100 }],
+  daily: daily(2026, 11, { 15: 250000.5 }),
+})
 
 /** One answer per month; a month that is not listed is an empty one. */
 function months(answers: Record<string, MonthlySummary>) {
@@ -332,5 +352,82 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
 
     expect(screen.queryByText('Transaction saved.')).not.toBeInTheDocument()
+  })
+  describe('charts', () => {
+    const legend = () => screen.getByRole('list', { name: 'Share of each category' })
+
+    it('draws where the expense went, below the cards', async () => {
+      fakeLedger([], undefined, months({ '2026-12': DECEMBER }))
+      renderPage()
+
+      expect(await screen.findByRole('heading', { name: 'Expense by category' })).toBeInTheDocument()
+      const rows = within(legend()).getAllByRole('listitem')
+      expect(rows).toHaveLength(3)
+      expect(rows[0]).toHaveTextContent('Food and drink')
+      expect(rows[0]).toHaveTextContent('40%')
+    })
+
+    it('says there is no expense for a month with income only, and keeps the cards', async () => {
+      fakeLedger([], undefined, months({ '2026-12': summary({ totalIncome: 5000000, balance: 5000000 }) }))
+      renderPage()
+
+      await waitFor(() => expect(card('Income')).toHaveTextContent('Rp 5.000.000'))
+      expect(screen.getByText('No expense in December 2026.')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Expense by category' })).toBeInTheDocument()
+      expect(screen.queryByText('No transactions in December 2026 yet.')).not.toBeInTheDocument()
+    })
+
+    it('draws no chart for a month without any transaction, only the offer to add one', async () => {
+      fakeLedger([], undefined, months({}))
+      renderPage()
+
+      expect(await screen.findByText('No transactions in December 2026 yet.')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Expense by category' })).not.toBeInTheDocument()
+    })
+
+    it('shows the chart of the month on screen and never that of the month before', async () => {
+      fakeLedger([], undefined, months({ '2026-12': DECEMBER, '2026-11': NOVEMBER }))
+      renderPage()
+      const user = userEvent.setup()
+      await screen.findByRole('heading', { name: 'Expense by category' })
+      expect(legend()).toHaveTextContent('Transport')
+
+      await user.click(screen.getByRole('button', { name: 'Previous month' }))
+
+      await waitFor(() => expect(legend()).toHaveTextContent('Gadgets'))
+      expect(legend()).not.toHaveTextContent('Transport')
+
+      await user.click(screen.getByRole('button', { name: 'Next month' }))
+      await waitFor(() => expect(legend()).toHaveTextContent('Transport'))
+      expect(legend()).not.toHaveTextContent('Gadgets')
+    })
+
+    it('draws the new expense after a transaction is saved from the dashboard', async () => {
+      const after = summary({
+        ...DECEMBER,
+        totalExpense: 3121000,
+        byCategory: [...DECEMBER.byCategory, { categoryId: 9, name: 'Snacks', amount: 1000, percent: 0.03 }],
+      })
+      let served = DECEMBER
+      const { api } = fakeLedger([], undefined, {
+        'GET /summary/monthly?*': () => jsonResponse(200, served),
+      })
+      renderPage()
+      const user = userEvent.setup()
+      await screen.findByRole('heading', { name: 'Expense by category' })
+      expect(within(legend()).getAllByRole('listitem')).toHaveLength(3)
+
+      await user.click(screen.getByRole('button', { name: 'Add transaction' }))
+      const dialog = screen.getByRole('dialog', { name: 'Add transaction' })
+      await within(dialog).findByRole('option', { name: 'Food and drink' })
+      await user.type(within(dialog).getByLabelText('Amount (IDR)'), '1000')
+      await user.selectOptions(within(dialog).getByLabelText('Category'), 'Food and drink')
+      served = after
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(within(legend()).getAllByRole('listitem')).toHaveLength(4))
+      expect(legend()).toHaveTextContent('Snacks')
+      expect(summaryRequests(api)).toHaveLength(2)
+    })
   })
 })

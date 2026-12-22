@@ -551,6 +551,114 @@ h2 {
   }
 }
 
+/* Charts on the dashboard. Slices and swatches take their colours from the classes below. */
+.chart-color-0 { --chart-color: #2563eb; }
+.chart-color-1 { --chart-color: #ea580c; }
+.chart-color-2 { --chart-color: #16a34a; }
+.chart-color-3 { --chart-color: #9333ea; }
+.chart-color-4 { --chart-color: #dc2626; }
+.chart-color-5 { --chart-color: #0891b2; }
+.chart-color-6 { --chart-color: #a16207; }
+.chart-color-7 { --chart-color: #db2777; }
+.chart-color-8 { --chart-color: #65a30d; }
+.chart-color-9 { --chart-color: #475569; }
+.chart-color-10 { --chart-color: #0d9488; }
+.chart-color-11 { --chart-color: #92400e; }
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+  margin-bottom: 1.25rem;
+}
+
+.chart-card {
+  margin: 0;
+  min-width: 0;
+}
+
+.chart-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.chart-empty {
+  margin: 0;
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chart-box {
+  width: 100%;
+}
+
+.donut-box {
+  height: 14rem;
+}
+
+.chart-slice {
+  fill: var(--chart-color);
+  stroke: var(--surface);
+  stroke-width: 1px;
+}
+
+/* A ring of one slice has no neighbour to be told apart from, and its stroke would draw a seam where the ring closes. */
+.chart-slice-whole {
+  stroke: none;
+}
+
+.chart-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(28, 36, 48, 0.12);
+  font-size: 0.85rem;
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chart-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--chart-color);
+}
+
+.legend-name {
+  overflow-wrap: anywhere;
+}
+
+.legend-amount {
+  color: var(--muted);
+  text-align: right;
+}
+
+.legend-percent {
+  min-width: 3.5rem;
+  text-align: right;
+  font-weight: 600;
+}
+
 .pager {
   display: flex;
   flex-wrap: wrap;

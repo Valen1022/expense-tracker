@@ -101,8 +101,9 @@ docs/       As-built notes
 | US-06 Manage categories | Done |
 | US-03 Add a transaction | Done |
 | US-04 Edit and delete a transaction | Done |
-| US-05 Filter and search transactions | In review |
-| US-07 Monthly summary | In review |
+| US-05 Filter and search transactions | Done |
+| US-07 Monthly summary | Done |
+| US-08 Expense by category chart | In review |
 | Everything else | Planned |
 
 ## License

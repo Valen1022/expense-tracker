@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatDate, todayLocal } from './date'
 import { formatMoney, formatSigned } from './money'
+import { formatPercent } from './percent'
 
 /** Intl puts a no-break space after "Rp"; the tests compare with an ordinary one. */
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
@@ -45,5 +46,16 @@ describe('todayLocal', () => {
   it('uses the local calendar day, with zero padding', () => {
     expect(todayLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
     expect(todayLocal(new Date(2026, 11, 31, 0, 0))).toBe('2026-12-31')
+  })
+})
+
+describe('formatPercent', () => {
+  it('writes whole shares without decimals and others with a comma', () => {
+    expect(formatPercent(40)).toBe('40%')
+    expect(formatPercent(100)).toBe('100%')
+    expect(formatPercent(0)).toBe('0%')
+    expect(formatPercent(37.5)).toBe('37,5%')
+    expect(formatPercent(28.57)).toBe('28,57%')
+    expect(formatPercent(0.01)).toBe('0,01%')
   })
 })

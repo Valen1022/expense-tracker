@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getMonthlySummary } from '../api/summary'
 import type { MonthlySummary } from '../api/types'
 import { useAuth } from '../auth/auth-context'
+import CategoryChart from '../components/CategoryChart'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
@@ -17,7 +18,7 @@ interface Outcome {
   error?: string
 }
 
-/** The month at a glance: what came in, what went out and what is left. The charts come with US-08 and US-09. */
+/** The month at a glance: what came in, what went out and what is left, then where the expense went. */
 export default function DashboardPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -159,9 +160,14 @@ export default function DashboardPage() {
               </button>
             </div>
           ) : (
-            <p>
-              <Link to={transactionsLink}>See transactions of {label}</Link>
-            </p>
+            <>
+              <div className="chart-grid">
+                <CategoryChart shares={data.byCategory} monthLabel={label} />
+              </div>
+              <p>
+                <Link to={transactionsLink}>See transactions of {label}</Link>
+              </p>
+            </>
           )}
         </section>
       )}
