@@ -104,6 +104,7 @@ docs/       As-built notes
 | US-05 Filter and search transactions | Done |
 | US-07 Monthly summary | Done |
 | US-08 Expense by category chart | In review |
+| US-09 Daily spending chart | In review |
 | Everything else | Planned |
 
 ## License

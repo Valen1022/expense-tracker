@@ -4,6 +4,7 @@ import { getMonthlySummary } from '../api/summary'
 import type { MonthlySummary } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import CategoryChart from '../components/CategoryChart'
+import DailyChart from '../components/DailyChart'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { formatMonthYear, todayLocal } from '../format/date'
 import { formatMoney } from '../format/money'
@@ -18,7 +19,7 @@ interface Outcome {
   error?: string
 }
 
-/** The month at a glance: what came in, what went out and what is left, then where the expense went. */
+/** The month at a glance: what came in, what went out and what is left, then where the expense went and on which days. */
 export default function DashboardPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -163,6 +164,7 @@ export default function DashboardPage() {
             <>
               <div className="chart-grid">
                 <CategoryChart shares={data.byCategory} monthLabel={label} />
+                <DailyChart days={data.daily} monthLabel={label} />
               </div>
               <p>
                 <Link to={transactionsLink}>See transactions of {label}</Link>
