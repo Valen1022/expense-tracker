@@ -68,6 +68,7 @@ export function fakeLedger(initial: Transaction[] = [], categories: Category[] =
 
   const routes: Routes = {
     'GET /categories?includeArchived=true': () => jsonResponse(200, categories),
+    'GET /budgets?*': () => jsonResponse(200, []),
     'POST /transactions': ({ json }) => {
       const body = json as TransactionRequest
       const category = categories.find((c) => c.id === body.categoryId)

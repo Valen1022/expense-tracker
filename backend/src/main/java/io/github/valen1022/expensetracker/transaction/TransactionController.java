@@ -1,14 +1,20 @@
 package io.github.valen1022.expensetracker.transaction;
 
 import io.github.valen1022.expensetracker.auth.CurrentUser;
+import io.github.valen1022.expensetracker.budget.BudgetService;
 import io.github.valen1022.expensetracker.category.CategoryType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,8 +35,11 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
-    public TransactionController(TransactionService transactionService) {
+    private final BudgetService budgetService;
+
+    public TransactionController(TransactionService transactionService, BudgetService budgetService) {
         this.transactionService = transactionService;
+        this.budgetService = budgetService;
     }
 
     @GetMapping
@@ -53,12 +62,24 @@ public class TransactionController {
         return transactionService.list(CurrentUser.id(jwt), filter, page, size, sort);
     }
 
+    @GetMapping(value = "/export", produces = "text/csv")
+    @Operation(summary = "Download one month (yyyy-MM) as CSV: date, type, category, amount, note; newest first")
+    public ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt jwt, @RequestParam String month) {
+        String csv = transactionService.export(CurrentUser.id(jwt), month);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("transactions-" + month + ".csv").build().toString())
+                .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a transaction; its type is the type of its category")
     public TransactionResponse create(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TransactionRequest request) {
-        return transactionService.create(CurrentUser.id(jwt), request);
+        long userId = CurrentUser.id(jwt);
+        return withNotice(userId, transactionService.create(userId, request));
     }
 
     @GetMapping("/{id}")
@@ -71,7 +92,8 @@ public class TransactionController {
     @Operation(summary = "Replace a transaction; it may keep an archived category but cannot move into one")
     public TransactionResponse update(
             @AuthenticationPrincipal Jwt jwt, @PathVariable long id, @Valid @RequestBody TransactionRequest request) {
-        return transactionService.update(CurrentUser.id(jwt), id, request);
+        long userId = CurrentUser.id(jwt);
+        return withNotice(userId, transactionService.update(userId, id, request));
     }
 
     @DeleteMapping("/{id}")
@@ -79,5 +101,14 @@ public class TransactionController {
     @Operation(summary = "Delete a transaction")
     public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         transactionService.delete(CurrentUser.id(jwt), id);
+    }
+
+    /** Worked out after the save has committed, so the transaction is kept whatever the notice says. */
+    private TransactionResponse withNotice(long userId, TransactionResponse saved) {
+        if (saved.type() != CategoryType.EXPENSE) {
+            return saved;
+        }
+        return saved.withBudgetNotice(
+                budgetService.noticeFor(userId, saved.categoryId(), saved.transactionDate()));
     }
 }

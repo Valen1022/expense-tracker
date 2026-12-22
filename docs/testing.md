@@ -24,7 +24,7 @@ GitHub Actions runs all of them on every push to `main` and every pull request, 
 
 ## Test cases
 
-The 25 test cases of the first release, and where each one runs. The names are the test classes under `backend/src/test` and the test files under `frontend/src`. TC-26 to TC-28 belong to the stretch stories and do not exist yet.
+The 25 test cases of the first release, and where each one runs. The names are the test classes under `backend/src/test` and the test files under `frontend/src`. TC-26 to TC-28 belong to the stretch stories.
 
 | ID | Story | Scenario | Checked by |
 |----|-------|----------|------------|
@@ -53,6 +53,9 @@ The 25 test cases of the first release, and where each one runs. The names are t
 | TC-23 | US-09 | Daily series length | `SummaryIntegrationTest` |
 | TC-24 | NFR-02 | Summary speed | `SummaryIntegrationTest` (1,000 transactions, median of 20 calls under 500 ms) |
 | TC-25 | NFR-01 | Password storage | `RegisterIntegrationTest` |
+| TC-26 | US-10 | No previous data | `SummaryIntegrationTest`, `ExpenseChange.test.tsx` |
+| TC-27 | US-11, US-12 | Budget thresholds | `BudgetStatusTest`, `BudgetIntegrationTest` |
+| TC-28 | US-13 | CSV escaping | `TransactionCsvTest`, `TransactionFilterIntegrationTest` |
 
 ## Every endpoint has an integration test
 
@@ -66,6 +69,8 @@ The 25 test cases of the first release, and where each one runs. The names are t
 | `POST /transactions` | `TransactionIntegrationTest` |
 | `GET /transactions/{id}`, `PUT /transactions/{id}`, `DELETE /transactions/{id}` | `TransactionEditDeleteIntegrationTest` |
 | `GET /summary/monthly` | `SummaryIntegrationTest` |
+| `GET /budgets`, `PUT` and `DELETE /budgets/{month}/{categoryId}` | `BudgetIntegrationTest` |
+| `GET /transactions/export` | `TransactionFilterIntegrationTest` |
 | `GET /actuator/health` | `SmokeIntegrationTest` |
 
 Without a token every protected endpoint answers 401 (checked in `LoginIntegrationTest`, `CategoryIntegrationTest`, `TransactionIntegrationTest`, `TransactionEditDeleteIntegrationTest` and `SummaryIntegrationTest`), and the ones that take an id answer 404 for an id that belongs to another user. The summary only ever counts the signed-in user's rows.
@@ -74,16 +79,17 @@ Without a token every protected endpoint answers 401 (checked in `LoginIntegrati
 
 JaCoCo measures the backend tests. `./mvnw verify` writes the report to `backend/target/site/jacoco/index.html`, and **the build fails when a service class has fewer than 70% of its lines covered**, which is the target in the test plan. CI shows the figure for the service layer in the job summary and keeps the report as a download.
 
-Measured at the end of Day 5, with 271 backend tests:
+Measured after the stretch stories, with 289 backend tests:
 
 | Class | Lines covered |
 |-------|---------------|
 | `AuthService` | 28 of 28 |
 | `TokenService` | 15 of 15 |
 | `CategoryService` | 28 of 30 |
-| `TransactionService` | 48 of 48 |
-| `SummaryService` | 41 of 41 |
-| **Service layer** | **160 of 162 (98.8%)** |
+| `TransactionService` | 56 of 56 |
+| `SummaryService` | 47 of 47 |
+| `BudgetService` | 54 of 54 |
+| **Service layer** | **228 of 230 (99.1%)** |
 
 ## Non-functional requirements
 
@@ -120,4 +126,4 @@ Run it once on the stack from `docker compose up -d --build`, at http://localhos
 
 | Date | Tester | Build (commit) | Steps 1 to 3 | Result | Notes |
 |------|--------|----------------|--------------|--------|-------|
-| not run yet | | | | | |
+| 2026-12-22 | Valen (project owner) | `9ce0a86` | 70 s (target under 60 s: missed) | All steps work; only the time target of steps 1 to 3 was missed | The 70 s is register, login, the zero check and four transactions, entered by hand; no waiting on the app was noticed. The time to the first transaction alone was not measured |

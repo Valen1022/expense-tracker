@@ -456,6 +456,33 @@ class SummaryIntegrationTest extends IntegrationTestBase {
         assertThat(summary(auth, "2099-12").get("daily")).hasSize(31);
     }
 
+    // ------------------------------------------------------------------------------------ US-10, TC-26
+
+    @Test
+    void theExpenseIsComparedWithTheMonthBefore() throws Exception {
+        String auth = signUp("compare@example.com");
+        insert("compare@example.com", "Shopping", "2800000.00", "2026-11-30");
+        insert("compare@example.com", "Salary", "9000000.00", "2026-11-01");
+        insert("compare@example.com", "Shopping", "3120000.00", "2026-12-01");
+
+        JsonNode summary = summary(auth, "2026-12");
+
+        assertThat(amount(summary, "previousMonthExpense")).isEqualByComparingTo("2800000");
+        assertThat(amount(summary, "expenseChangePercent")).isEqualByComparingTo("11.43");
+    }
+
+    @Test
+    void theChangeIsNullWhenTheMonthBeforeHasNoExpenseEvenIfItHasIncome() throws Exception {
+        String auth = signUp("nobase@example.com");
+        insert("nobase@example.com", "Salary", "100.00", "2026-11-15");
+        insert("nobase@example.com", "Shopping", "50.00", "2026-12-15");
+
+        JsonNode summary = summary(auth, "2026-12");
+
+        assertThat(amount(summary, "previousMonthExpense")).isEqualByComparingTo("0");
+        assertThat(summary.get("expenseChangePercent").isNull()).isTrue();
+    }
+
     // ------------------------------------------------------------------------------------ TC-24
 
     @Test

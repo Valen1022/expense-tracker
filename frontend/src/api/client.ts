@@ -34,8 +34,8 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
   return typeof value === 'object' && value !== null && 'status' in value && 'message' in value
 }
 
-/** Calls /api/v1 and returns the parsed JSON. Any non-2xx answer becomes an ApiRequestError. */
-export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Sends a request to /api/v1 with the token. Any non-2xx answer becomes an ApiRequestError. */
+async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
   if (init.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -53,18 +53,27 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     throw new ApiRequestError(0, 'Cannot reach the server. Check your connection and try again.')
   }
 
-  const text = await response.text()
-  const body: unknown = text ? safeParse(text) : undefined
-
   if (!response.ok) {
     // A 401 on a call that carried a token means the session is over.
     if (response.status === 401 && token !== null) authHooks?.onUnauthorized()
+    const body = safeParse(await response.text())
     if (isApiErrorBody(body)) {
       throw new ApiRequestError(response.status, body.message, body.fieldErrors ?? [])
     }
     throw new ApiRequestError(response.status, 'Something went wrong. Please try again.')
   }
-  return body as T
+  return response
+}
+
+/** Calls /api/v1 and returns the parsed JSON. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const text = await (await send(path, init)).text()
+  return (text ? safeParse(text) : undefined) as T
+}
+
+/** A download: the bytes as the server sent them. */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await send(path, {})).blob()
 }
 
 function safeParse(text: string): unknown {

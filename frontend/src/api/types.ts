@@ -69,6 +69,16 @@ export interface Transaction {
   transactionDate: string
   note: string | null
   createdAt: string
+  /** Only on the answer to a save that brings a budget to 80% or more. */
+  budgetNotice?: BudgetNotice
+}
+
+export interface BudgetNotice {
+  categoryId: number
+  categoryName: string
+  month: string
+  percentUsed: number
+  status: 'WARNING' | 'OVER'
 }
 
 export interface TransactionRequest {
@@ -108,6 +118,24 @@ export interface MonthlySummary {
   totalIncome: number
   totalExpense: number
   balance: number
+  /** Total expense of the month before; 0 when there was none. */
+  previousMonthExpense: number
+  /** Negative when less was spent; null when the month before had no expense. */
+  expenseChangePercent: number | null
   byCategory: CategoryShare[]
   daily: DayExpense[]
+}
+
+export type BudgetStatus = 'OK' | 'WARNING' | 'OVER'
+
+/** One category's limit for one month. remaining is negative once the budget is exceeded. */
+export interface Budget {
+  categoryId: number
+  categoryName: string
+  month: string
+  amount: number
+  spent: number
+  remaining: number
+  percentUsed: number
+  status: BudgetStatus
 }

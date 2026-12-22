@@ -182,4 +182,15 @@ class SummaryServiceTest {
 
         assertThat(failure.getFieldErrors()).singleElement().satisfies(e -> assertThat(e.field()).isEqualTo("month"));
     }
+
+    @Test
+    void theChangeAgainstTheMonthBeforeHasTwoDecimalsAndNeedsABase() {
+        assertThat(SummaryService.change(new BigDecimal("2800000.00"), new BigDecimal("3120000.00")))
+                .isEqualByComparingTo("11.43");
+        assertThat(SummaryService.change(new BigDecimal("300.00"), new BigDecimal("100.00")))
+                .isEqualByComparingTo("-66.67");
+        assertThat(SummaryService.change(new BigDecimal("300.00"), new BigDecimal("0.00")))
+                .isEqualByComparingTo("-100");
+        assertThat(SummaryService.change(new BigDecimal("0.00"), new BigDecimal("100.00"))).isNull();
+    }
 }

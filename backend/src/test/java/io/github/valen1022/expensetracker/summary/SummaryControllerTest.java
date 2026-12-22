@@ -58,6 +58,7 @@ class SummaryControllerTest {
     void asksForTheMonthOfTheSignedInUserAndNotOfAnyoneElse() throws Exception {
         when(summaryService.monthly(eq(USER), eq("2026-12"))).thenReturn(new MonthlySummary(
                 new BigDecimal("8500000.00"), new BigDecimal("3120000.00"), new BigDecimal("5380000.00"),
+                new BigDecimal("2800000.00"), new BigDecimal("11.43"),
                 List.of(new MonthlySummary.CategoryShare(3, "Food", new BigDecimal("3120000.00"), new BigDecimal("100.00"))),
                 List.of(new MonthlySummary.DayExpense(LocalDate.of(2026, 12, 1), new BigDecimal("3120000.00")))));
 

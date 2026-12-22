@@ -233,6 +233,9 @@ a {
 
   .mainnav a {
     flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0.1rem;
+    font-size: 0.8rem;
     text-align: center;
   }
 
@@ -910,4 +913,83 @@ body.modal-open {
   .tx-actions button + button {
     margin-left: 0;
   }
+}
+
+.summary-card .change {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Budgets */
+.budget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.budget-row {
+  margin: 0;
+}
+
+.budget-form label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.budget-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.budget-controls input {
+  flex: 1 1 9rem;
+  width: auto;
+}
+
+.budget-panel {
+  margin: 1rem 0 0;
+}
+
+.budget-panel h3 {
+  margin-top: 0;
+}
+
+.budget-track {
+  height: 0.6rem;
+  margin-top: 0.6rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.budget-fill {
+  height: 100%;
+  background: #15803d;
+}
+
+.is-warning .budget-fill {
+  background: #a16207;
+}
+
+.is-over .budget-fill {
+  background: var(--danger);
+}
+
+.budget-figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+}
+
+.export {
+  margin: 0 0 0.75rem;
 }

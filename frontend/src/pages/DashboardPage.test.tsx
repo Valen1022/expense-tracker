@@ -35,7 +35,16 @@ function renderPage(path = '/') {
 }
 
 function summary(overrides: Partial<MonthlySummary> = {}): MonthlySummary {
-  return { totalIncome: 0, totalExpense: 0, balance: 0, byCategory: [], daily: [], ...overrides }
+  return {
+    totalIncome: 0,
+    totalExpense: 0,
+    balance: 0,
+    previousMonthExpense: 0,
+    expenseChangePercent: null,
+    byCategory: [],
+    daily: [],
+    ...overrides,
+  }
 }
 
 /** Every day of a month with 0 where nothing is given: the shape the server sends. */
