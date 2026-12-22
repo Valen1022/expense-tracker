@@ -6,6 +6,28 @@ A personal finance web app. Register, record income and expenses, group them by 
 
 This is project P1 of a portfolio series. It is a full stack build: a REST API, a React front end, a MySQL database, tests and a CI pipeline.
 
+## Screenshots
+
+All data shown is fictional.
+
+![Dashboard with balance, cash flow, charts and budgets](docs/screenshots/dashboard.png)
+
+| Transactions | Budgets | Phone |
+|---|---|---|
+| ![Transaction list](docs/screenshots/transactions.png) | ![Monthly budgets](docs/screenshots/budgets.png) | ![Dashboard on a phone](docs/screenshots/mobile.png) |
+
+A short demo recording is attached to the [v0.1.0 release](https://github.com/Valen1022/expense-tracker/releases/tag/v0.1.0). The app is not hosted anywhere: it runs on your machine with Docker, as described below.
+
+## Features
+
+- Register, log in and log out (JWT).
+- Add, edit and delete income and expenses; filter by date, type and category, and search notes.
+- Manage your own categories and archive old ones.
+- Monthly dashboard: balance, cash flow, expense by category, spending per day and the change from last month.
+- Monthly budgets per category, with a notice at 80% and 100%.
+- Export a month as CSV.
+- Works on a phone and with a keyboard.
+
 ## Stack
 
 | Layer | Tools |
@@ -42,6 +64,10 @@ Then open:
 Open the app at `localhost`, not `127.0.0.1`. The API only accepts the browser origins listed in `CORS_ALLOWED_ORIGINS`, and a browser sends the address you typed as its origin.
 
 Stop with `Ctrl+C`. Add `-v` to `docker compose down` to also delete the database volume.
+
+## Try the API
+
+Import [the Postman collection](docs/postman/expense-tracker.postman_collection.json), start the stack, then run the collection from top to bottom. It registers a fictional account, saves the token and calls all 16 endpoints.
 
 ## Develop
 
@@ -81,7 +107,7 @@ Secrets live in `.env`, which Git ignores. Only `.env.example` is committed.
 ```
 backend/    Spring Boot API, Flyway migrations in src/main/resources/db/migration
 frontend/   React app and its nginx config
-docs/       As-built notes and the test guide
+docs/       As-built notes, test guide, Postman collection, screenshots
 .github/    CI workflow and PR template
 ```
 
@@ -108,11 +134,12 @@ docs/       As-built notes and the test guide
 | US-08 Expense by category chart | Done |
 | US-09 Daily spending chart | Done |
 | TS-02 Test hardening and UAT | Done |
-| US-10 Compare with the previous month | In review |
-| US-11 Set monthly budgets | In review |
-| US-12 Over-budget notice | In review |
-| US-13 Export a month as CSV | In review |
-| Everything else | Planned |
+| US-10 Compare with the previous month | Done |
+| US-11 Set monthly budgets | Done |
+| US-12 Over-budget notice | Done |
+| US-13 Export a month as CSV | Done |
+| TS-03 Launch | Done (GitHub only, no public URL) |
+| TS-04 README, Postman collection, demo | Done |
 
 ## License
 
