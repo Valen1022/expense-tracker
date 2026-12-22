@@ -4,7 +4,7 @@
   --text: #1c2430;
   --muted: #5b6676;
   --border: #d5dae1;
-  --primary: #1f6feb;
+  --primary: #1860d0;
   --primary-text: #ffffff;
   --danger: #b42318;
   --ok-bg: #e7f6ec;
@@ -341,7 +341,7 @@ h2 {
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   background: var(--border);
-  color: var(--muted);
+  color: var(--text);
 }
 
 .row-actions {
