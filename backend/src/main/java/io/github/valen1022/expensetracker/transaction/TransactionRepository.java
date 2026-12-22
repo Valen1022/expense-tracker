@@ -1,8 +1,10 @@
 package io.github.valen1022.expensetracker.transaction;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +17,10 @@ public interface TransactionRepository
     @Override
     @EntityGraph(attributePaths = "category")
     Page<Transaction> findAll(Specification<Transaction> specification, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = "category")
+    List<Transaction> findAll(Specification<Transaction> specification, Sort sort);
 
     /** Empty for an unknown ID and for another user's ID alike. */
     @EntityGraph(attributePaths = "category")

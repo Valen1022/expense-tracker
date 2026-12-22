@@ -3,8 +3,10 @@ package io.github.valen1022.expensetracker.transaction;
 import io.github.valen1022.expensetracker.category.Category;
 import io.github.valen1022.expensetracker.category.CategoryRepository;
 import io.github.valen1022.expensetracker.common.ApiException;
+import io.github.valen1022.expensetracker.summary.SummaryService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -63,6 +65,19 @@ public class TransactionService {
         List<TransactionResponse> content = found.getContent().stream().map(TransactionResponse::from).toList();
         BigDecimal total = transactions.sumAmount(matching);
         return new TransactionPage(content, page, pageSize, found.getTotalElements(), found.getTotalPages(), total);
+    }
+
+    /** Every transaction of one month (yyyy-MM) as CSV, newest first. */
+    @Transactional(readOnly = true)
+    public String export(long userId, String monthText) {
+        YearMonth month = SummaryService.parse(monthText);
+        TransactionFilter filter = new TransactionFilter(month.atDay(1), month.atEndOfMonth(), null, null, null);
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, "transactionDate", "id");
+        return TransactionCsv.of(transactions
+                .findAll(TransactionSpecifications.matching(userId, filter), newestFirst)
+                .stream()
+                .map(TransactionResponse::from)
+                .toList());
     }
 
     /** Rejects what no row could match or the database could not take, and tidies the search word. */

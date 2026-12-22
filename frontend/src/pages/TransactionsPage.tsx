@@ -4,6 +4,7 @@ import { listCategories } from '../api/categories'
 import { listTransactions } from '../api/transactions'
 import type { Category, Transaction, TransactionPage } from '../api/types'
 import DeleteTransactionDialog from '../components/DeleteTransactionDialog'
+import ExportButton from '../components/ExportButton'
 import TransactionFilterBar from '../components/TransactionFilterBar'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { budgetNoticeText } from '../format/budgetNotice'
@@ -191,6 +192,8 @@ export default function TransactionsPage() {
         onApply={applyFilters}
         onClear={clearFilters}
       />
+
+      <ExportButton month={(filters.from || today).slice(0, 7)} />
 
       {notice && (
         <p role="status" className="notice">

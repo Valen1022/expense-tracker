@@ -986,3 +986,7 @@ body.modal-open {
   margin: 0.35rem 0 0;
   font-size: 0.85rem;
 }
+
+.export {
+  margin: 0 0 0.75rem;
+}

@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiBlob, apiFetch } from './client'
 import type { CategoryType, Transaction, TransactionPage, TransactionRequest } from './types'
 
 export interface TransactionQuery {
@@ -38,4 +38,9 @@ export function updateTransaction(id: number, request: TransactionRequest): Prom
 
 export async function deleteTransaction(id: number): Promise<void> {
   await apiFetch<void>(`/transactions/${id}`, { method: 'DELETE' })
+}
+
+/** One month (yyyy-MM) as a CSV file. */
+export function exportTransactions(month: string): Promise<Blob> {
+  return apiBlob(`/transactions/export?month=${encodeURIComponent(month)}`)
 }

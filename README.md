@@ -109,6 +109,9 @@ docs/       As-built notes and the test guide
 | US-09 Daily spending chart | Done |
 | TS-02 Test hardening and UAT | Done |
 | US-10 Compare with the previous month | In review |
+| US-11 Set monthly budgets | In review |
+| US-12 Over-budget notice | In review |
+| US-13 Export a month as CSV | In review |
 | Everything else | Planned |
 
 ## License

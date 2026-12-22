@@ -384,4 +384,35 @@ class TransactionFilterIntegrationTest extends IntegrationTestBase {
 
         assertThat(list(auth, "from", "2000-01-01", "to", "2099-12-31").get("totalElements").asLong()).isZero();
     }
+
+    // ----------------------------------------------------------------------------------------- US-13, TC-28
+
+    @Test
+    void theExportHasTheOwnersRowsOfOneMonthNewestFirstWithEscapedNotes() throws Exception {
+        String auth = signUp("export@example.com");
+        signUp("stranger@example.com");
+        long food = categoryId("export@example.com", "Food and drink");
+        insert("export@example.com", food, "45000", "2026-12-01", "Coffee, \"large\"");
+        insert("export@example.com", food, "1000.50", "2026-12-31", null);
+        insert("export@example.com", food, "7", "2026-11-30", "other month");
+        insert("stranger@example.com", categoryId("stranger@example.com", "Food and drink"), "9", "2026-12-15", "not mine");
+
+        MvcResult result = mvc.perform(get("/api/v1/transactions/export").param("month", "2026-12").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(result.getResponse().getContentType()).startsWith("text/csv");
+        assertThat(result.getResponse().getHeader("Content-Disposition")).contains("transactions-2026-12.csv");
+        assertThat(result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(
+                "\uFEFFdate,type,category,amount,note\r\n"
+                        + "2026-12-31,EXPENSE,Food and drink,1000.50,\r\n"
+                        + "2026-12-01,EXPENSE,Food and drink,45000.00,\"Coffee, \"\"large\"\"\"\r\n");
+    }
+
+    @Test
+    void theExportNeedsATokenAndAValidMonth() throws Exception {
+        mvc.perform(get("/api/v1/transactions/export").param("month", "2026-12")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/transactions/export").param("month", "nope").header("Authorization", signUp("m@example.com")))
+                .andExpect(status().isBadRequest());
+    }
 }

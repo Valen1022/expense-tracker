@@ -7,9 +7,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -55,6 +60,17 @@ public class TransactionController {
                     @RequestParam(required = false) String sort) {
         TransactionFilter filter = new TransactionFilter(from, to, categoryId, type, q);
         return transactionService.list(CurrentUser.id(jwt), filter, page, size, sort);
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv")
+    @Operation(summary = "Download one month (yyyy-MM) as CSV: date, type, category, amount, note; newest first")
+    public ResponseEntity<byte[]> export(@AuthenticationPrincipal Jwt jwt, @RequestParam String month) {
+        String csv = transactionService.export(CurrentUser.id(jwt), month);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("transactions-" + month + ".csv").build().toString())
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
     @PostMapping
