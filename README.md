@@ -48,7 +48,7 @@ Stop with `Ctrl+C`. Add `-v` to `docker compose down` to also delete the databas
 ```bash
 # Back end (needs JDK 21 and Docker for the integration tests)
 cd backend
-./mvnw verify
+./mvnw verify     # tests, coverage report in target/site/jacoco, and the 70% check for service classes
 
 # Front end (needs Node 22)
 cd frontend
@@ -58,6 +58,8 @@ npm test
 npm run lint
 npm run build
 ```
+
+Which test checks which requirement, the coverage figures and the manual acceptance script are in [docs/testing.md](docs/testing.md).
 
 To run the API from an IDE, start only the database (`docker compose up db`) and set `JWT_SECRET`, `DB_URL=jdbc:mysql://localhost:3307/expense_tracker`, `DB_USER` and `DB_PASSWORD`.
 
@@ -79,7 +81,7 @@ Secrets live in `.env`, which Git ignores. Only `.env.example` is committed.
 ```
 backend/    Spring Boot API, Flyway migrations in src/main/resources/db/migration
 frontend/   React app and its nginx config
-docs/       As-built notes
+docs/       As-built notes and the test guide
 .github/    CI workflow and PR template
 ```
 
@@ -105,6 +107,7 @@ docs/       As-built notes
 | US-07 Monthly summary | Done |
 | US-08 Expense by category chart | In review |
 | US-09 Daily spending chart | In review |
+| TS-02 Test hardening and UAT | In review |
 | Everything else | Planned |
 
 ## License
