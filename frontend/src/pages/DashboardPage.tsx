@@ -3,10 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getMonthlySummary } from '../api/summary'
 import type { MonthlySummary } from '../api/types'
 import { useAuth } from '../auth/auth-context'
+import CashFlow from '../components/CashFlow'
 import CategoryChart from '../components/CategoryChart'
 import BudgetPanel from '../components/BudgetPanel'
 import DailyChart from '../components/DailyChart'
 import ExpenseChange from '../components/ExpenseChange'
+import Icon from '../components/Icon'
 import MonthNav from '../components/MonthNav'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { budgetNoticeText, noticeClass } from '../format/budgetNotice'
@@ -114,21 +116,27 @@ export default function DashboardPage() {
       {data !== undefined && (
         <section aria-label={`Summary for ${label}`} aria-busy={loading}>
           <dl className="summary-cards">
-            <div className="card summary-card">
-              <dt>Income</dt>
+            <div className="card summary-card balance-card">
+              <dt>Balance</dt>
+              <dd className={data.balance < 0 ? 'is-expense' : undefined}>{formatMoney(data.balance)}</dd>
+            </div>
+            <div className="card summary-card income-card">
+              <dt>
+                <Icon name="down" />
+                Income
+              </dt>
               <dd className="is-income">{formatMoney(data.totalIncome)}</dd>
             </div>
-            <div className="card summary-card">
-              <dt>Expense</dt>
+            <div className="card summary-card expense-card">
+              <dt>
+                <Icon name="up" />
+                Expense
+              </dt>
               <dd className="is-expense">{formatMoney(data.totalExpense)}</dd>
               <ExpenseChange
                 percent={data.expenseChangePercent}
                 previousLabel={previous === null ? undefined : formatMonthYear(previous)}
               />
-            </div>
-            <div className="card summary-card">
-              <dt>Balance</dt>
-              <dd className={data.balance < 0 ? 'is-expense' : undefined}>{formatMoney(data.balance)}</dd>
             </div>
           </dl>
 
@@ -141,6 +149,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
+              <CashFlow income={data.totalIncome} expense={data.totalExpense} />
               <div className="chart-grid">
                 <CategoryChart shares={data.byCategory} monthLabel={label} />
                 <DailyChart days={data.daily} monthLabel={label} />

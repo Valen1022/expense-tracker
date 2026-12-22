@@ -3,8 +3,10 @@ import { Navigate, useLocation, useNavigationType, useSearchParams } from 'react
 import { listCategories } from '../api/categories'
 import { listTransactions } from '../api/transactions'
 import type { Category, Transaction, TransactionPage } from '../api/types'
+import { categoryIcon } from '../components/categoryIcon'
 import DeleteTransactionDialog from '../components/DeleteTransactionDialog'
 import ExportButton from '../components/ExportButton'
+import Icon from '../components/Icon'
 import TransactionFilterBar from '../components/TransactionFilterBar'
 import TransactionFormModal from '../components/TransactionFormModal'
 import { budgetNoticeText, noticeClass } from '../format/budgetNotice'
@@ -322,15 +324,21 @@ function TransactionTable({ rows, onEdit, onDelete }: TransactionTableProps) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((t) => {
+          {rows.map((t, index) => {
+            const startsDay = index === 0 || rows[index - 1].transactionDate !== t.transactionDate
             // Rows can look alike, so each button names its own row.
             const label = `${t.categoryName}, ${formatDate(t.transactionDate)}, ${formatSigned(t.amount, t.type)}`
             return (
-              <tr key={t.id}>
+              <tr key={t.id} className={startsDay ? 'day-start' : undefined}>
                 <td className="tx-date">
                   <time dateTime={t.transactionDate}>{formatDate(t.transactionDate)}</time>
                 </td>
-                <td className="tx-category">{t.categoryName}</td>
+                <td className="tx-category">
+                  <span className={`category-badge ${t.type === 'INCOME' ? 'badge-income' : 'badge-expense'}`}>
+                    <Icon name={categoryIcon(t.categoryName)} />
+                  </span>
+                  {t.categoryName}
+                </td>
                 <td className="tx-note">{t.note}</td>
                 <td className={`tx-amount ${t.type === 'INCOME' ? 'is-income' : 'is-expense'}`}>
                   {formatSigned(t.amount, t.type)}
